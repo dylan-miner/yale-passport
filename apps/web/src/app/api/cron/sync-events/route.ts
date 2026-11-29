@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { syncYaaEvents, syncClubEvents } from "@/lib/yaa/sync";
 
 // Daily Vercel cron (see vercel.json). Vercel signs cron calls with
 // CRON_SECRET in the Authorization header.
 export async function GET(request: Request) {
+  await connection(); // dynamic-only route — never prerendered
   const secret = process.env.CRON_SECRET;
   if (secret) {
     const auth = request.headers.get("authorization");

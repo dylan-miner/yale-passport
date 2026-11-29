@@ -14,9 +14,9 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Passport — Yale Alumni Network",
+  title: "Passport | Yale Alumni",
   description:
-    "SMS-first networking for recent Yale graduates — local alumni connections, wherever you land.",
+    "Networking for Yale graduates — local alumni connections, events, and a concierge, wherever you land.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
