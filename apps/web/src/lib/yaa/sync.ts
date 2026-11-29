@@ -47,6 +47,17 @@ export type YaaEvent = {
 // ---------- parsing ----------
 
 function decodeEntities(s: string): string {
+  // Squarespace JSON can double-encode (&amp;#39;) — run until stable.
+  let prev: string;
+  let out = s;
+  do {
+    prev = out;
+    out = decodeOnce(prev);
+  } while (out !== prev);
+  return out;
+}
+
+function decodeOnce(s: string): string {
   return s
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
@@ -278,6 +289,18 @@ export async function syncYaaEvents(): Promise<{
     synced_at: new Date().toISOString(),
   }));
 
+  const { upserted, swept } = await upsertAndSweep(supabase, "yaa", rows);
+  return { fetched: events.length, upserted, swept, pages };
+}
+
+// Upsert rows for one source, then remove that source's upcoming events that
+// no longer appear in the feed (cancelled/removed). Past events are left —
+// every consumer already filters them out.
+async function upsertAndSweep(
+  supabase: SupabaseClient,
+  source: string,
+  rows: Record<string, unknown>[],
+): Promise<{ upserted: number; swept: number }> {
   let upserted = 0;
   if (rows.length) {
     const { error } = await supabase
@@ -287,24 +310,106 @@ export async function syncYaaEvents(): Promise<{
     upserted = rows.length;
   }
 
-  // Sweep upcoming YAA events no longer in the feed (cancelled/removed).
-  // Past events are left alone — every consumer already filters them out.
-  const seen = [...byRef.keys()];
-  let swept = 0;
-  {
-    const { data: stale } = await supabase
-      .from("events")
-      .select("id,source_ref")
-      .eq("source", "yaa")
-      .gte("starts_at", new Date().toISOString());
-    const staleIds = (stale ?? [])
-      .filter((r) => !seen.includes(r.source_ref))
-      .map((r) => r.id);
-    if (staleIds.length) {
-      await supabase.from("events").delete().in("id", staleIds);
-      swept = staleIds.length;
+  const seen = new Set(rows.map((r) => r.source_ref as string));
+  const { data: stale } = await supabase
+    .from("events")
+    .select("id,source_ref")
+    .eq("source", source)
+    .gte("starts_at", new Date().toISOString());
+  const staleIds = (stale ?? [])
+    .filter((r) => !seen.has(r.source_ref))
+    .map((r) => r.id);
+  if (staleIds.length) {
+    await supabase.from("events").delete().in("id", staleIds);
+  }
+  return { upserted, swept: staleIds.length };
+}
+
+// ---------- regional club sites (Squarespace JSON feed) ----------
+
+// Yale Club NYC has no public events page (member-gated). The Squarespace
+// clubs expose structured JSON at /events?format=json — no HTML scraping
+// needed, ~1 request per club.
+const CLUB_SITES: { source: string; city: string; base: string }[] = [
+  { source: "yalesf", city: "San Francisco", base: "https://yalesf.org" },
+  { source: "yaleboston", city: "Boston", base: "https://www.yale.boston" },
+  { source: "yalechicago", city: "Chicago", base: "https://www.yalechicago.org" },
+];
+
+type SquarespaceItem = {
+  title?: string;
+  startDate?: number;
+  endDate?: number;
+  fullUrl?: string;
+  excerpt?: string;
+  location?: {
+    addressTitle?: string;
+    addressLine1?: string;
+    addressLine2?: string;
+  };
+};
+
+export async function syncClubEvents(): Promise<
+  { source: string; fetched: number; upserted: number; swept: number }[]
+> {
+  const supabase = serviceClient();
+  const results = [];
+
+  for (const club of CLUB_SITES) {
+    let items: SquarespaceItem[] = [];
+    try {
+      const res = await fetch(`${club.base}/events?format=json`, {
+        headers: { "User-Agent": UA, Accept: "application/json" },
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { upcoming?: SquarespaceItem[] };
+        items = json.upcoming ?? [];
+      }
+    } catch {
+      // Club site unreachable — leave its existing events in place.
     }
+
+    const rows = items
+      .filter((i) => i.title && i.startDate && i.fullUrl)
+      .map((i) => {
+        const url = `${club.base}${i.fullUrl}`;
+        const loc = i.location;
+        const venue = [loc?.addressTitle, loc?.addressLine1]
+          .filter(Boolean)
+          .join(", ");
+        return {
+          city: club.city,
+          title: decodeEntities(i.title!).trim(),
+          description: i.excerpt
+            ? stripTags(i.excerpt).replace(/\s+/g, " ").slice(0, 1200)
+            : null,
+          starts_at: new Date(i.startDate!).toISOString(),
+          ends_at: i.endDate ? new Date(i.endDate).toISOString() : null,
+          tz: null,
+          neighborhood: null,
+          venue: venue || null,
+          url,
+          tags: ["club"],
+          source: club.source,
+          source_ref: url,
+          is_online: false,
+          synced_at: new Date().toISOString(),
+        };
+      });
+
+    const { upserted, swept } = await upsertAndSweep(
+      supabase,
+      club.source,
+      rows,
+    );
+    results.push({
+      source: club.source,
+      fetched: items.length,
+      upserted,
+      swept,
+    });
+    await sleep(PAGE_DELAY_MS);
   }
 
-  return { fetched: events.length, upserted, swept, pages };
+  return results;
 }

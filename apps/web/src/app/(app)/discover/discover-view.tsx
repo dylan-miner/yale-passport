@@ -53,9 +53,9 @@ function EventCard({ e }: { e: Event }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-sm font-medium text-ink">{e.title}</p>
-          {e.source === "yaa" && (
+          {e.source !== "seed" && (
             <span className="shrink-0 rounded-full bg-yale/10 px-2 py-0.5 text-[10px] font-semibold text-yale">
-              YAA
+              {e.source === "yaa" ? "YAA" : "Club"}
             </span>
           )}
         </div>

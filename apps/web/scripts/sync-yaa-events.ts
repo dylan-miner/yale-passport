@@ -1,12 +1,18 @@
-// Manual YAA events sync — tsx scripts/sync-yaa-events.ts
-import { syncYaaEvents } from "../src/lib/yaa/sync";
+// Manual events sync — tsx scripts/sync-yaa-events.ts
+// Pulls the YAA central calendar plus regional club sites (Squarespace JSON).
+import { syncYaaEvents, syncClubEvents } from "../src/lib/yaa/sync";
 
 async function main() {
-  const result = await syncYaaEvents();
+  const yaa = await syncYaaEvents();
   console.log(
-    `YAA sync: ${result.pages} pages, ${result.fetched} fetched, ` +
-      `${result.upserted} upserted, ${result.swept} stale removed`,
+    `YAA: ${yaa.pages} pages, ${yaa.fetched} fetched, ` +
+      `${yaa.upserted} upserted, ${yaa.swept} stale removed`,
   );
+  for (const c of await syncClubEvents()) {
+    console.log(
+      `${c.source}: ${c.fetched} fetched, ${c.upserted} upserted, ${c.swept} stale removed`,
+    );
+  }
 }
 
 main().catch((err) => {

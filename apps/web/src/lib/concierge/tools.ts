@@ -223,7 +223,12 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
             where: e.is_online ? "Online" : e.venue,
             neighborhood: e.neighborhood,
             about: e.description,
-            source: e.source === "yaa" ? "Yale Alumni Association" : "Passport",
+            source:
+              e.source === "yaa"
+                ? "Yale Alumni Association"
+                : e.source === "seed"
+                  ? "Passport"
+                  : `Regional Yale club (${e.source})`,
             register_url: e.url,
           })),
         };

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { syncYaaEvents } from "@/lib/yaa/sync";
+import { syncYaaEvents, syncClubEvents } from "@/lib/yaa/sync";
 
 // Daily Vercel cron (see vercel.json). Vercel signs cron calls with
 // CRON_SECRET in the Authorization header.
@@ -13,7 +13,8 @@ export async function GET(request: Request) {
   }
   try {
     const result = await syncYaaEvents();
-    return NextResponse.json({ ok: true, ...result });
+    const clubs = await syncClubEvents();
+    return NextResponse.json({ ok: true, ...result, clubs });
   } catch (err) {
     console.error("events sync failed:", err);
     return NextResponse.json({ ok: false, error: "sync failed" }, { status: 500 });
