@@ -3,10 +3,12 @@
 // no password is set and the account is never shared.
 //
 // Usage:
-//   npm run demo:user             → create/update profile + consents
-//   npm run demo:user -- --reset  → wipe demo ACTIVITY (matches, notifications,
-//                                   location signals, concierge thread) but
-//                                   keep the profile, consents, and auth user
+//   npm run demo:user             → create/update Dylan's profile + consents
+//   npm run demo:user -- --email you@gmail.com --name "Jane Q. Yale" \
+//       --year 2020               → create a second real demo account
+//   npm run demo:user -- --reset [--email ...]  → wipe demo ACTIVITY (matches,
+//                                   notifications, location signals, concierge
+//                                   thread) but keep profile + auth user
 //
 // Requires in .env.local:
 //   PERSONAL_DEMO_EMAIL=<real email for magic-link sign-in + intro delivery>
@@ -16,12 +18,21 @@ import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secret = process.env.SUPABASE_SECRET_KEY;
-const email = process.env.PERSONAL_DEMO_EMAIL?.trim().toLowerCase();
+const arg = (flag) => {
+  const i = process.argv.indexOf(flag);
+  return i >= 0 ? process.argv[i + 1] : null;
+};
+const email = (
+  arg("--email") ??
+  process.env.PERSONAL_DEMO_EMAIL ??
+  ""
+).trim().toLowerCase();
+const isDylan = email === process.env.PERSONAL_DEMO_EMAIL?.trim().toLowerCase();
 const reset = process.argv.includes("--reset");
 
 if (!url || !secret || !email) {
   console.error(
-    "Need NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, and PERSONAL_DEMO_EMAIL in .env.local",
+    "Need NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, and PERSONAL_DEMO_EMAIL (or --email) in .env.local",
   );
   process.exit(1);
 }
@@ -30,24 +41,43 @@ const supabase = createClient(url, secret, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-// Dylan's pre-onboarded profile — editable in the app afterward.
-const PROFILE = {
-  full_name: "Dylan Miner",
-  grad_year: 2027,
-  personal_email: email,
-  phone_e164: null,
-  home_city: "New Haven",
-  current_city: "New Haven",
-  industry: "Technology",
-  company: "Yale University",
-  role_title: "Student, Computer Science & Economics",
-  linkedin_url: null,
-  portfolio_url: null,
-  interests: ["software", "startups", "product", "economics", "policy"],
-  networking_goals: ["internships", "mentorship", "peer connections"],
-  availability_text: "Weekday afternoons",
-  is_synthetic: false,
-};
+// Dylan's pre-onboarded profile — editable in the app afterward. Other emails
+// get a minimal editable profile (name/year via --name / --year).
+const PROFILE = isDylan
+  ? {
+      full_name: "Dylan Miner",
+      grad_year: 2027,
+      personal_email: email,
+      phone_e164: null,
+      home_city: "New Haven",
+      current_city: "New Haven",
+      industry: "Technology",
+      company: "Yale University",
+      role_title: "Student, Computer Science & Economics",
+      linkedin_url: null,
+      portfolio_url: null,
+      interests: ["software", "startups", "product", "economics", "policy"],
+      networking_goals: ["internships", "mentorship", "peer connections"],
+      availability_text: "Weekday afternoons",
+      is_synthetic: false,
+    }
+  : {
+      full_name: arg("--name") ?? email.split("@")[0],
+      grad_year: Number(arg("--year") ?? 2027),
+      personal_email: email,
+      phone_e164: null,
+      home_city: "New Haven",
+      current_city: "New Haven",
+      industry: null,
+      company: null,
+      role_title: null,
+      linkedin_url: null,
+      portfolio_url: null,
+      interests: [],
+      networking_goals: [],
+      availability_text: null,
+      is_synthetic: false,
+    };
 
 // Consents: everything needed to demo discovery, travel detection, and email
 // intros — but OUT of the public directory (privacy; toggleable in Profile).
