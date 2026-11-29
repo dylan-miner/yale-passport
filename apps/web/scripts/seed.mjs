@@ -453,7 +453,7 @@ const SYNTHETIC_ALUMNI = [
 const CITY_RESOURCES = [
   // Boston
   { city: "Boston", name: "Yale Club of Boston", type: "club",
-    url: "https://alumni.yale.edu",
+    url: "https://www.yale.boston",
     description: "Regional alumni organization — events, young alumni programs, and a monthly newsletter." },
   { city: "Boston", name: "Boston Young Alumni WhatsApp", type: "group_chat",
     url: null,
@@ -462,12 +462,12 @@ const CITY_RESOURCES = [
     url: "https://alumni.yale.edu",
     description: "Email the Yale Club of Boston to get added to the mailing list and group chat." },
   { city: "Boston", name: "YAA Events Calendar", type: "link",
-    url: "https://alumni.yale.edu",
+    url: "https://alumni.yale.edu/events",
     description: "Official Yale Alumni Association events listing." },
 
   // New York
   { city: "New York", name: "Yale Club of New York City", type: "club",
-    url: "https://alumni.yale.edu",
+    url: "https://www.yaleclubnyc.org",
     description: "Flagship regional club on Vanderbilt Ave — dining, networking, and young alumni events." },
   { city: "New York", name: "NYC Young Alumni GroupMe", type: "group_chat",
     url: null,
@@ -476,29 +476,29 @@ const CITY_RESOURCES = [
     url: "https://alumni.yale.edu",
     description: "Contact the club for membership info and event RSVPs." },
   { city: "New York", name: "YAA Events Calendar", type: "link",
-    url: "https://alumni.yale.edu",
+    url: "https://alumni.yale.edu/events",
     description: "Official Yale Alumni Association events listing." },
 
   // Chicago
   { city: "Chicago", name: "Yale Club of Chicago", type: "club",
-    url: "https://alumni.yale.edu",
+    url: "https://www.yalechicago.org",
     description: "Regional club hosting monthly lunches, service days, and holiday events." },
   { city: "Chicago", name: "Chicago Yalies Slack", type: "group_chat",
     url: null,
     description: "Alumni-run Slack workspace for the Chicago area; request access via the club." },
   { city: "Chicago", name: "YAA Events Calendar", type: "link",
-    url: "https://alumni.yale.edu",
+    url: "https://alumni.yale.edu/events",
     description: "Official Yale Alumni Association events listing." },
 
   // San Francisco
   { city: "San Francisco", name: "Yale Club of San Francisco", type: "club",
-    url: "https://alumni.yale.edu",
+    url: "https://yalesf.org",
     description: "Regional club covering the Bay Area — tech talks, mixers, and outdoor meetups." },
   { city: "San Francisco", name: "Bay Area Yalies Slack", type: "group_chat",
     url: null,
     description: "Alumni-run Slack with channels for tech, founders, and housing." },
   { city: "San Francisco", name: "YAA Events Calendar", type: "link",
-    url: "https://alumni.yale.edu",
+    url: "https://alumni.yale.edu/events",
     description: "Official Yale Alumni Association events listing." },
 ];
 
