@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type {
@@ -93,9 +93,12 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   // A confirmed trip steers Discover to the travel city; browsing other
   // cities via the selector never changes where "home" is.
   const meCity = canonicalCity(data.me.city);
-  const [city, setCity] = useState(
-    canonicalCity(data.activeTrip?.city ?? data.me.city),
-  );
+  // Confirmed context (trip, else residence). useState's initial value only
+  // applies on first mount — sync explicitly so a location confirm (toast or
+  // context card) followed by router.refresh() moves Discover to that city.
+  const contextCity = canonicalCity(data.activeTrip?.city ?? data.me.city);
+  const [city, setCity] = useState(contextCity);
+  useEffect(() => setCity(contextCity), [contextCity]);
   const [view, setView] = useState<View>("For you");
   const [matchStatus, setMatchStatus] = useState(data.matchStatus);
   const [busy, setBusy] = useState<string | null>(null);
@@ -117,6 +120,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
     // "Online" is appended so virtual events get their own view.
     const all = [...new Set<string>([
       meCity,
+      ...(data.activeTrip ? [canonicalCity(data.activeTrip.city)] : []),
       ...data.alumni.map((a) => canonicalCity(a.current_city)),
     ])].sort((a, b) =>
       a === meCity ? -1 : b === meCity ? 1 : a.localeCompare(b),
