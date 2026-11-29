@@ -91,9 +91,14 @@ function ConsentEditor({
       {shareKeys && shareKeys.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
           <p className="text-sm font-semibold text-ink">What connections can see</p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {/* Phones: 3 equal columns, label above switch, so all three stay on
+              one line. sm+: label beside switch. */}
+          <div className="grid w-full grid-cols-3 gap-3 sm:flex sm:w-auto sm:items-center sm:gap-x-5">
             {shareKeys.map((key) => (
-              <span key={key} className="flex items-center gap-2 text-xs text-ink-soft">
+              <span
+                key={key}
+                className="flex flex-col items-start gap-1.5 text-xs text-ink-soft sm:flex-row sm:items-center sm:gap-2"
+              >
                 {SHARE_LABELS[key] ?? CONSENT_COPY[key].title}
                 <Toggle
                   checked={values[key]}
