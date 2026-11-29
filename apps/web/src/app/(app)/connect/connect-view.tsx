@@ -53,12 +53,12 @@ function Portrait({ name, src }: { name: string; src: string | null }) {
       <img
         src={src}
         alt={name}
-        className="h-16 w-12 rounded-2xl object-cover sm:h-20 sm:w-16"
+        className="h-16 w-12 shrink-0 rounded-2xl object-cover sm:h-20 sm:w-16"
       />
     );
   }
   return (
-    <div className="flex h-16 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-yale to-yale-deep font-display text-base font-semibold text-white/85 sm:h-20 sm:w-16 sm:text-lg">
+    <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-yale to-yale-deep font-display text-base font-semibold text-white/85 sm:h-20 sm:w-16 sm:text-lg">
       {initials(name)}
     </div>
   );
@@ -268,9 +268,9 @@ export function ConnectView({
               className="overflow-hidden rounded-3xl border border-gold/30 bg-letter"
             >
               <div className="flex items-start justify-between gap-3 p-7 pb-0">
-                <div className="flex items-center gap-5">
+                <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
                   {/* Two equal portraits joined by a gold connection mark */}
-                  <div className="flex items-center">
+                  <div className="flex shrink-0 items-center">
                     <Portrait
                       name={m.counterpart.full_name}
                       src={m.counterpart.avatar_url}
