@@ -133,6 +133,8 @@ export function ConnectView({
     );
   const confirmMet = (id: string) =>
     call(`/api/matches/${id}/meeting-confirmed`, {}, `met-${id}`);
+  const grantEmailConsent = (id: string) =>
+    call(`/api/matches/${id}/email-consent`, {}, `email-${id}`);
 
   const incoming = matches.filter(
     (m) =>
@@ -332,6 +334,27 @@ export function ConnectView({
                     })()}
                 </div>
               )}
+              {m.intro?.status === "pending" &&
+                (profileId === m.initiator_id
+                  ? m.initiator_email_consent
+                  : m.counterpart_email_consent) !== "granted" && (
+                  <div className="mx-6 mt-4 rounded-2xl border border-gold/30 bg-gold-soft/40 px-4 py-3">
+                    <p className="text-xs leading-relaxed text-ink">
+                      <span className="font-semibold">Email me the intro</span>{" "}
+                      — if {m.counterpart.full_name.split(" ")[0]} also opts in,
+                      the concierge emails you each other&apos;s intro. Reply
+                      all to stay in touch; the concierge reads replies
+                      addressed to it.
+                    </p>
+                    <button
+                      onClick={() => void grantEmailConsent(m.id)}
+                      disabled={busy !== null}
+                      className="mt-2.5 rounded-full border border-yale/30 bg-white px-4 py-1.5 text-xs font-semibold text-yale transition hover:bg-yale hover:text-white disabled:opacity-40"
+                    >
+                      {busy === `email-${m.id}` ? "…" : "Send the intro email"}
+                    </button>
+                  </div>
+                )}
               {m.intro_draft && (
                 <div className="px-6 pt-5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold">
