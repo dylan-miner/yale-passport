@@ -170,8 +170,10 @@ export function ProfileView({
   return (
     <section className="mx-auto max-w-[1240px] px-5 py-10 lg:px-10 lg:py-16">
       {/* Member block — portrait + identity, per the prototype */}
-      <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
-        <div className="relative h-[280px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#bd9b7e] via-[#756251] to-[#153b5a] lg:h-[440px]">
+      {/* Photo left, identity right at every width; both scale down together */}
+      <div className="grid grid-cols-[auto_1fr] gap-4 sm:gap-6 lg:grid-cols-[360px_1fr] lg:gap-8">
+        {/* Portrait keeps a 4:5 shape below lg (a full-width strip cropped faces) */}
+        <div className="relative aspect-[4/5] w-28 self-start overflow-hidden rounded-2xl bg-gradient-to-br from-[#bd9b7e] via-[#756251] to-[#153b5a] sm:w-44 sm:rounded-[28px] md:w-56 lg:aspect-auto lg:h-[440px] lg:w-auto">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -186,10 +188,10 @@ export function ProfileView({
           )}
         </div>
 
-        <div className="flex flex-col justify-center">
+        <div className="flex min-w-0 flex-col justify-center">
           <p className="eyebrow">Member profile</p>
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-            <h1 className="font-display text-5xl leading-none lg:text-7xl">
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+            <h1 className="font-display text-3xl leading-none sm:text-4xl md:text-5xl lg:text-7xl">
               {profile.full_name}{" "}
               <span className="text-yale">
                 &rsquo;{String(profile.grad_year).slice(-2)}
@@ -202,7 +204,7 @@ export function ProfileView({
               {editing ? "Done" : "Edit profile"}
             </button>
           </div>
-          <p className="mt-4 text-lg text-[#5d7488]">
+          <p className="mt-3 text-base text-[#5d7488] sm:mt-4 sm:text-lg">
             {profile.current_city}
             {(profile.industry || profile.role_title) &&
               ` · ${profile.role_title ?? profile.industry}`}
@@ -211,7 +213,7 @@ export function ProfileView({
             Open to {openTo}
           </span>
           {bioBits.length > 0 && (
-            <p className="mt-6 max-w-2xl text-lg leading-8">
+            <p className="mt-4 max-w-2xl text-base leading-7 sm:mt-6 sm:text-lg sm:leading-8">
               {bioBits.join(" ")}
             </p>
           )}
