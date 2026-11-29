@@ -128,19 +128,19 @@ export function Wordmark({ dark = false }: { dark?: boolean }) {
     <div className="flex items-center gap-2.5">
       <span
         className={cx(
-          "flex h-9 w-9 items-center justify-center rounded-full border-2 font-display text-lg font-semibold",
-          dark ? "border-white/70 text-white" : "border-yale text-yale",
+          "flex h-9 w-9 items-center justify-center rounded-lg font-display text-lg font-semibold",
+          dark ? "bg-white text-yale" : "bg-yale text-white",
         )}
       >
-        P
+        Y
       </span>
       <span
         className={cx(
-          "font-display text-xl font-semibold tracking-tight",
+          "font-display text-xl tracking-tight",
           dark ? "text-white" : "text-yale",
         )}
       >
-        Passport
+        Yale <span className="font-semibold">Passport</span>
       </span>
     </div>
   );
