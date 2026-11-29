@@ -667,7 +667,7 @@ const { error: delResError } = await supabase
 const { error: delEvtError } = await supabase
   .from("events")
   .delete()
-  .not("id", "is", null);
+  .eq("source", "seed"); // real YAA events survive a reseed
 if (delResError || delEvtError) {
   console.error(
     `Failed to clear seed tables: ${delResError?.message ?? delEvtError?.message}`,
