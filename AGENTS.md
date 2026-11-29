@@ -38,6 +38,9 @@ introductions are sent by the concierge via Resend.
   magic-link auth) from `PERSONAL_DEMO_EMAIL`; `-- --reset` clears that
   account's activity (matches, notifications, signals, concierge thread)
   while keeping profile + auth
+- `npm run events:sync` — pull real YAA events from alumni.yale.edu/events
+  into `events` (source='yaa', deduped on source_ref); also runs daily via
+  Vercel cron → `/api/cron/sync-events` (needs `CRON_SECRET` env var)
 - `npm run typecheck` / `npm run lint` / `npm run build`
 
 ## Conventions

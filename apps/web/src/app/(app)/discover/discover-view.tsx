@@ -38,6 +38,74 @@ const RESOURCE_LABEL: Record<CityResource["type"], string> = {
   link: "Link",
 };
 
+function EventCard({ e }: { e: Event }) {
+  const d = fmtDate(e.starts_at);
+  const inner = (
+    <>
+      <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-yale/10 py-2">
+        <span className="text-[10px] font-semibold uppercase text-yale">
+          {d.day}
+        </span>
+        <span className="font-display text-base font-semibold text-yale">
+          {d.date}
+        </span>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-medium text-ink">{e.title}</p>
+          {e.source === "yaa" && (
+            <span className="shrink-0 rounded-full bg-yale/10 px-2 py-0.5 text-[10px] font-semibold text-yale">
+              YAA
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 text-xs text-ink-soft">
+          {d.time} ·{" "}
+          {e.is_online
+            ? "Online"
+            : [e.venue, e.neighborhood].filter(Boolean).join(", ") || e.city}
+        </p>
+        {e.description && (
+          <p className="mt-1.5 line-clamp-2 text-xs text-ink-soft">
+            {e.description}
+          </p>
+        )}
+        {e.tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {e.tags.map((t) => (
+              <span
+                key={t}
+                className="rounded-full bg-paper px-2 py-0.5 text-[10px] text-ink-soft"
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+        )}
+        {e.url && (
+          <p className="mt-1.5 text-xs font-medium text-yale">
+            Details & registration →
+          </p>
+        )}
+      </div>
+    </>
+  );
+  const cls =
+    "flex gap-4 rounded-2xl border border-line bg-white p-4 transition";
+  return e.url ? (
+    <a
+      href={e.url}
+      target="_blank"
+      rel="noreferrer"
+      className={`${cls} hover:border-yale/40`}
+    >
+      {inner}
+    </a>
+  ) : (
+    <div className={cls}>{inner}</div>
+  );
+}
+
 export function DiscoverView({ data }: { data: DiscoverData }) {
   const router = useRouter();
   // A confirmed trip steers Discover to the travel city; browsing other
@@ -58,10 +126,11 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   const [emailConsent, setEmailConsent] = useState(false);
 
   const cities = useMemo(() => {
+    // City pills only reflect places alumni actually are — real YAA events
+    // span dozens of one-off cities that shouldn't become filter pills.
     const all = new Set<string>([
       data.me.city,
       ...data.alumni.map((a) => a.current_city),
-      ...data.events.map((e) => e.city),
     ]);
     return [...all].sort((a, b) =>
       a === data.me.city ? -1 : b === data.me.city ? 1 : a.localeCompare(b),
@@ -69,7 +138,10 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   }, [data]);
 
   const alumniInCity = data.alumni.filter((a) => a.current_city === city);
-  const eventsInCity = data.events.filter((e) => e.city === city);
+  const eventsInCity = data.events.filter(
+    (e) => e.city === city && !e.is_online,
+  );
+  const onlineEvents = data.events.filter((e) => e.is_online).slice(0, 5);
   const resourcesInCity = data.resources.filter((r) => r.city === city);
   const isHome = city === data.me.city;
 
@@ -426,50 +498,25 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
           <Empty title="Nothing scheduled right now." />
         ) : (
           <div className="flex flex-col gap-3">
-            {eventsInCity.map((e) => {
-              const d = fmtDate(e.starts_at);
-              return (
-                <div
-                  key={e.id}
-                  className="flex gap-4 rounded-2xl border border-line bg-white p-4"
-                >
-                  <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-yale/10 py-2">
-                    <span className="text-[10px] font-semibold uppercase text-yale">
-                      {d.day}
-                    </span>
-                    <span className="font-display text-base font-semibold text-yale">
-                      {d.date}
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-ink">{e.title}</p>
-                    <p className="mt-0.5 text-xs text-ink-soft">
-                      {d.time} · {[e.venue, e.neighborhood].filter(Boolean).join(", ")}
-                    </p>
-                    {e.description && (
-                      <p className="mt-1.5 line-clamp-2 text-xs text-ink-soft">
-                        {e.description}
-                      </p>
-                    )}
-                    {e.tags.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {e.tags.map((t) => (
-                          <span
-                            key={t}
-                            className="rounded-full bg-paper px-2 py-0.5 text-[10px] text-ink-soft"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+            {eventsInCity.map((e) => (
+              <EventCard key={e.id} e={e} />
+            ))}
           </div>
         )}
       </section>
+
+      {onlineEvents.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+            Online events
+          </h2>
+          <div className="flex flex-col gap-3">
+            {onlineEvents.map((e) => (
+              <EventCard key={e.id} e={e} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Resources */}
       <section className="flex flex-col gap-3">

@@ -192,17 +192,20 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
       }),
       execute: async ({ city, days_ahead }) => {
         const target = city ?? profile.current_city ?? "";
+        // Sanitized for embedding in a PostgREST or() filter (`,` and `()`
+        // are delimiters there).
+        const orCity = target.replace(/[,()]/g, "");
         const until = new Date(
           Date.now() + days_ahead * 24 * 60 * 60 * 1000,
         ).toISOString();
         const { data, error } = await supabase
           .from("events")
           .select("*")
-          .ilike("city", target)
+          .or(`city.ilike.${orCity},is_online.eq.true`)
           .gte("starts_at", new Date().toISOString())
           .lte("starts_at", until)
           .order("starts_at", { ascending: true })
-          .limit(8);
+          .limit(10);
         if (error) return { ok: false, error: error.message };
         await logEngagement("concierge_tool", profile.id, {
           tool: "list_events",
@@ -215,9 +218,11 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           events: (data as Event[]).map((e) => ({
             title: e.title,
             when: e.starts_at,
-            where: e.venue,
+            where: e.is_online ? "Online" : e.venue,
             neighborhood: e.neighborhood,
             about: e.description,
+            source: e.source === "yaa" ? "Yale Alumni Association" : "Passport",
+            register_url: e.url,
           })),
         };
       },

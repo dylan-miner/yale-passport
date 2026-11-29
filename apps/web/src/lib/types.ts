@@ -161,6 +161,13 @@ export interface Event {
   venue: string | null;
   url: string | null;
   tags: string[];
+  source: "seed" | "yaa";
+  source_ref: string | null;
+  ends_at: string | null;
+  tz: string | null;
+  is_online: boolean;
+  categories: string[];
+  synced_at: string | null;
   created_at: string;
 }
 
