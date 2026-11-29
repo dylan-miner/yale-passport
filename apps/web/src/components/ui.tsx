@@ -34,15 +34,17 @@ export function Field({
   hint,
   children,
 }: {
-  label: string;
+  label?: string;
   hint?: string;
   children: ReactNode;
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-soft">
-        {label}
-      </span>
+      {label && (
+        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-soft">
+          {label}
+        </span>
+      )}
       {children}
       {hint && <span className="mt-1 block text-xs text-ink-soft">{hint}</span>}
     </label>

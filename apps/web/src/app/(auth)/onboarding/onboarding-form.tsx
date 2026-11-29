@@ -88,6 +88,8 @@ export function OnboardingForm({ email }: { email: string }) {
     directory_visibility: true,
     introductions: true,
     yaa_sharing: false,
+    share_phone: false,
+    share_linkedin: true,
   });
   const [name, setName] = useState("");
   const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);

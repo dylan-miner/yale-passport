@@ -60,6 +60,26 @@ const PROFILE = isDylan
       interests: ["software", "startups", "product", "economics", "policy"],
       networking_goals: ["internships", "mentorship", "peer connections"],
       availability_text: "Weekday afternoons",
+      work_history: [
+        {
+          title: "Student, Computer Science & Economics",
+          company: "Yale University",
+          start_year: 2023,
+          end_year: null,
+        },
+        {
+          title: "Software engineering intern",
+          company: "Startup summer program",
+          start_year: 2024,
+          end_year: 2025,
+        },
+        {
+          title: "Research assistant",
+          company: "Yale Economics Department",
+          start_year: 2023,
+          end_year: 2024,
+        },
+      ],
       is_synthetic: false,
     }
   : {
@@ -89,6 +109,8 @@ const CONSENTS = {
   introductions: true,
   email_intros: true,
   yaa_sharing: false,
+  share_phone: true,
+  share_linkedin: true,
 };
 
 // ---------- auth user ----------

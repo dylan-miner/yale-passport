@@ -5,13 +5,33 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { canonicalCity } from "@/lib/location/metros";
-import { CONSENT_KEYS, type ConsentKey } from "@/lib/types";
+import { CONSENT_KEYS, type ConsentKey, type WorkEntry } from "@/lib/types";
 
 const listFrom = (value: FormDataEntryValue | null) =>
   String(value ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+
+const workEntrySchema = z.object({
+  title: z.string().trim().max(120),
+  company: z.string().trim().max(120),
+  start_year: z.number().int().min(1900).max(2100).nullable(),
+  end_year: z.number().int().min(1900).max(2100).nullable(),
+});
+
+// The form submits work history as a JSON array in a hidden field.
+function workHistoryFrom(value: FormDataEntryValue | null): WorkEntry[] {
+  if (typeof value !== "string" || value === "") return [];
+  try {
+    const raw: unknown = JSON.parse(value);
+    const parsed = z.array(workEntrySchema).max(12).safeParse(raw);
+    if (!parsed.success) return [];
+    return parsed.data.filter((e) => e.title || e.company).slice(0, 12);
+  } catch {
+    return [];
+  }
+}
 
 const profileSchema = z.object({
   full_name: z.string().trim().min(1, "Name is required"),
@@ -68,6 +88,11 @@ function readProfile(formData: FormData) {
       availability_text: toNull(p.availability_text),
       interests: listFrom(formData.get("interests")),
       networking_goals: listFrom(formData.get("networking_goals")),
+      // Only written when the edit form submits it — keeps onboarding safe
+      // if migration 0010 hasn't run yet.
+      ...(formData.has("work_history")
+        ? { work_history: workHistoryFrom(formData.get("work_history")) }
+        : {}),
     },
   };
 }

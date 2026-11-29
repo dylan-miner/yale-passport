@@ -7,9 +7,30 @@ export const CONSENT_KEYS = [
   "introductions",
   "email_intros",
   "yaa_sharing",
+  "share_phone",
+  "share_linkedin",
 ] as const;
 
 export type ConsentKey = (typeof CONSENT_KEYS)[number];
+
+// What a mutual connection can see (enforced in get_match_contact).
+export const CONTACT_SHARING_KEYS = [
+  "email_intros",
+  "share_phone",
+  "share_linkedin",
+] as const satisfies readonly ConsentKey[];
+
+export const PRIVACY_KEYS = CONSENT_KEYS.filter(
+  (k) => !(CONTACT_SHARING_KEYS as readonly ConsentKey[]).includes(k),
+);
+
+// A single career-history row (profiles.work_history jsonb).
+export interface WorkEntry {
+  title: string;
+  company: string;
+  start_year: number | null;
+  end_year: number | null; // null = current role
+}
 
 export interface Profile {
   id: string;
@@ -24,6 +45,7 @@ export interface Profile {
   industry: string | null;
   company: string | null;
   role_title: string | null;
+  work_history: WorkEntry[];
   linkedin_url: string | null;
   portfolio_url: string | null;
   interests: string[];

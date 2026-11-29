@@ -200,10 +200,16 @@ select:focus-visible,
   margin: 12px 0 20px;
 }
 .passport-location {
-  padding: 12px 18px;
+  padding: 12px 42px 12px 18px;
   border-radius: 100px;
-  background: #faf6ef;
+  border: 0;
+  background: #faf6ef
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23082b4e' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 16px center;
   color: #082b4e;
+  appearance: none;
+  /* Hug the selected option instead of the longest one, where supported. */
+  field-sizing: content;
 }
 .passport-body {
   padding-block: 25px 38px;
@@ -402,23 +408,6 @@ select:focus-visible,
 }
 .passport-gatherings small {
   display: block;
-}
-@media (min-width: 768px) {
-  .passport-hero:has(option:first-child:checked) {
-    background-image: url("/photos/campus.jpg") !important;
-    background-position: right center;
-    background-size: auto 155%;
-    background-repeat: no-repeat;
-    background-color: #101e20;
-  }
-  .passport-hero:has(option:first-child:checked)::before {
-    background: linear-gradient(
-      90deg,
-      #111d1c 15%,
-      #111d1c75 60%,
-      transparent 92%
-    );
-  }
 }
 @media (max-width: 767px) {
   .passport-wrap {

@@ -295,13 +295,11 @@ function EventCards({ events }: { events: EventRec[] }) {
 export function ConciergeChat({
   initialMessages,
   city,
-  userAvatar: _userAvatar,
   context,
 }: {
   initialMessages: ChatMessage[];
   firstName: string;
   city: string;
-  userAvatar: { name: string; url: string | null };
   context: {
     homeCity: string;
     visiting: boolean;

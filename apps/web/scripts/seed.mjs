@@ -34,6 +34,8 @@ const FULL_CONSENT = {
   directory_visibility: true,
   introductions: true,
   yaa_sharing: true,
+  share_phone: true,
+  share_linkedin: true,
 };
 
 // ---------- data ----------

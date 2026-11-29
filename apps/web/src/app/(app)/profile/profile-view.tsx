@@ -8,7 +8,15 @@ import {
   type ProfileFormState,
 } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
-import { CONSENT_KEYS, type Consent, type ConsentKey, type Profile } from "@/lib/types";
+import {
+  CONSENT_KEYS,
+  CONTACT_SHARING_KEYS,
+  PRIVACY_KEYS,
+  type Consent,
+  type ConsentKey,
+  type Profile,
+  type WorkEntry,
+} from "@/lib/types";
 import { Button, Card, Field, Input, Select, Toggle } from "@/components/ui";
 import { PhotoField } from "@/components/avatar-upload";
 
@@ -22,7 +30,15 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function ConsentEditor({ consents }: { consents: Consent[] }) {
+function ConsentEditor({
+  consents,
+  keys,
+  allOffHint,
+}: {
+  consents: Consent[];
+  keys: readonly ConsentKey[];
+  allOffHint?: string;
+}) {
   const map = new Map(consents.map((c) => [c.key, c.granted]));
   const [values, setValues] = useState<Record<ConsentKey, boolean>>(
     () =>
@@ -44,7 +60,7 @@ function ConsentEditor({ consents }: { consents: Consent[] }) {
 
   return (
     <Card className="px-6 py-2">
-      {CONSENT_KEYS.map((key) => {
+      {keys.map((key) => {
         const copy = CONSENT_COPY[key];
         return (
           <div
@@ -65,6 +81,11 @@ function ConsentEditor({ consents }: { consents: Consent[] }) {
           </div>
         );
       })}
+      {allOffHint && keys.every((k) => !values[k]) && (
+        <p className="mb-3 mt-1 rounded-xl bg-gold-soft/50 px-4 py-2.5 text-xs leading-relaxed text-ink">
+          {allOffHint}
+        </p>
+      )}
     </Card>
   );
 }
@@ -85,6 +106,14 @@ export function ProfileView({
   );
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [workHistory, setWorkHistory] = useState<WorkEntry[]>(
+    profile.work_history ?? [],
+  );
+
+  const updateWorkEntry = (i: number, patch: Partial<WorkEntry>) =>
+    setWorkHistory((rows) =>
+      rows.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    );
 
   const uploadAvatar = async (blob: Blob) => {
     setAvatarBusy(true);
@@ -142,7 +171,7 @@ export function ProfileView({
     <section className="mx-auto max-w-[1240px] px-5 py-10 lg:px-10 lg:py-16">
       {/* Member block — portrait + identity, per the prototype */}
       <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
-        <div className="relative h-[440px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#bd9b7e] via-[#756251] to-[#153b5a]">
+        <div className="relative h-[280px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#bd9b7e] via-[#756251] to-[#153b5a] lg:h-[440px]">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -151,7 +180,7 @@ export function ProfileView({
               className="h-full w-full object-cover object-top"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-yale to-yale-night font-display text-6xl font-semibold text-white/90">
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-yale to-yale-night font-display text-3xl font-semibold text-white/90 md:text-6xl">
               {initials(profile.full_name)}
             </div>
           )}
@@ -160,7 +189,7 @@ export function ProfileView({
         <div className="flex flex-col justify-center">
           <p className="eyebrow">Member profile</p>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-            <h1 className="font-display text-6xl leading-none lg:text-7xl">
+            <h1 className="font-display text-5xl leading-none lg:text-7xl">
               {profile.full_name}{" "}
               <span className="text-yale">
                 &rsquo;{String(profile.grad_year).slice(-2)}
@@ -224,6 +253,33 @@ export function ProfileView({
           </p>
         </div>
       </div>
+
+      {/* Career — LinkedIn-style progression, newest first */}
+      {workHistory.length > 0 && (
+        <section className="mt-12">
+          <p className="eyebrow">Career</p>
+          <div className="mt-2">
+            {workHistory.map((w, i) => (
+              <div
+                key={i}
+                className="flex items-baseline justify-between gap-4 border-b border-[#173b5d]/10 py-4 last:border-b-0"
+              >
+                <div className="min-w-0">
+                  <p className="font-display text-xl leading-snug">
+                    {w.title}
+                    {w.company && (
+                      <span className="text-[#5d7488]"> · {w.company}</span>
+                    )}
+                  </p>
+                </div>
+                <p className="shrink-0 text-sm text-ink-soft">
+                  {w.start_year ?? "—"} — {w.end_year ?? "Present"}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Edit area */}
       {editing && (
@@ -338,6 +394,112 @@ export function ProfileView({
                       <Input name="portfolio_url" defaultValue={profile.portfolio_url ?? ""} />
                     </Field>
                   </div>
+
+                  <div className="flex flex-col gap-3">
+                    <p className="text-xs font-semibold text-ink">
+                      Career history{" "}
+                      <span className="font-normal text-ink-soft">
+                        — newest first, shown on your profile
+                      </span>
+                    </p>
+                    <input
+                      type="hidden"
+                      name="work_history"
+                      value={JSON.stringify(workHistory)}
+                    />
+                    {workHistory.map((w, i) => (
+                      <div
+                        key={i}
+                        className="grid grid-cols-[1fr_1fr_auto] items-end gap-3"
+                      >
+                        <Field label={i === 0 ? "Role" : undefined}>
+                          <Input
+                            aria-label="Role title"
+                            placeholder="Product manager"
+                            value={w.title}
+                            onChange={(e) =>
+                              updateWorkEntry(i, { title: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Field label={i === 0 ? "Company" : undefined}>
+                          <Input
+                            aria-label="Company"
+                            placeholder="Acme Corp"
+                            value={w.company}
+                            onChange={(e) =>
+                              updateWorkEntry(i, { company: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <div className="flex items-end gap-2">
+                          <Field label={i === 0 ? "From" : undefined}>
+                            <Input
+                              aria-label="Start year"
+                              type="number"
+                              placeholder="2021"
+                              className="w-24"
+                              value={w.start_year ?? ""}
+                              onChange={(e) =>
+                                updateWorkEntry(i, {
+                                  start_year: e.target.value
+                                    ? Number(e.target.value)
+                                    : null,
+                                })
+                              }
+                            />
+                          </Field>
+                          <Field label={i === 0 ? "To" : undefined}>
+                            <Input
+                              aria-label="End year (blank = present)"
+                              type="number"
+                              placeholder="Present"
+                              className="w-24"
+                              value={w.end_year ?? ""}
+                              onChange={(e) =>
+                                updateWorkEntry(i, {
+                                  end_year: e.target.value
+                                    ? Number(e.target.value)
+                                    : null,
+                                })
+                              }
+                            />
+                          </Field>
+                          <button
+                            type="button"
+                            aria-label="Remove role"
+                            onClick={() =>
+                              setWorkHistory((rows) =>
+                                rows.filter((_, j) => j !== i),
+                              )
+                            }
+                            className="mb-2.5 text-ink-soft transition-colors hover:text-red-600"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWorkHistory((rows) => [
+                            ...rows,
+                            {
+                              title: "",
+                              company: "",
+                              start_year: null,
+                              end_year: null,
+                            },
+                          ])
+                        }
+                        className="passport-outline"
+                      >
+                        + Add a role
+                      </button>
+                    </div>
+                  </div>
                 </section>
 
                 <section className="flex flex-col gap-4">
@@ -384,9 +546,20 @@ export function ProfileView({
       )}
 
       <section className="mt-12">
+        <p className="eyebrow">What connections can see</p>
+        <div className="mt-4">
+          <ConsentEditor
+            consents={consents}
+            keys={CONTACT_SHARING_KEYS}
+            allOffHint="Connections won't have a way to reach you outside Passport."
+          />
+        </div>
+      </section>
+
+      <section className="mt-10">
         <p className="eyebrow">Privacy &amp; consent</p>
         <div className="mt-4">
-          <ConsentEditor consents={consents} />
+          <ConsentEditor consents={consents} keys={PRIVACY_KEYS} />
         </div>
       </section>
 
