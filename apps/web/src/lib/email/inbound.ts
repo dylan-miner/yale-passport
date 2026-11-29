@@ -199,13 +199,17 @@ async function conciergeReply(args: {
       system:
         "You are the Passport concierge replying inside an email introduction between two alumni. " +
         "Answer their request briefly (under 120 words), help coordinate scheduling if asked, " +
-        "and never share data beyond what this introduction already contains. Plain text.",
+        "and never share data beyond what this introduction already contains. Plain text. " +
+        'Sign off "— The Passport concierge", never a placeholder like [Your Name].',
       prompt:
         `Alumni: ${sender.full_name} and ${other.full_name}.\n` +
         `Their message to you:\n<inbound>\n${inboundBody}\n</inbound>\n` +
         `Write your reply (body only).`,
     });
-    reply = text.trim().slice(0, MAX_REPLY);
+    reply = text
+      .trim()
+      .replace(/\[(your\s)?name\]/gi, "The Passport concierge")
+      .slice(0, MAX_REPLY);
   } catch (err) {
     console.error("concierge reply draft failed:", err);
     reply =

@@ -55,7 +55,8 @@ async function composeIntro(
       system:
         "You write warm, concise introduction emails for an alumni network concierge. " +
         "Use ONLY the facts provided — never invent roles, companies, or shared history. " +
-        "Plain text only. End by inviting them to reply-all, noting the concierge stays copied and can help coordinate a meeting.",
+        "Plain text only. End by inviting them to reply-all, noting the concierge stays copied and can help coordinate a meeting. " +
+        'Sign off exactly: "Best,\nThe Passport concierge" — never a placeholder like [Your Name].',
       prompt:
         `Write the intro email.\n` +
         `Facts:\n${JSON.stringify({
@@ -68,9 +69,15 @@ async function composeIntro(
     });
     const m = text.match(/^\s*Subject:\s*(.+?)\n\s*\n([\s\S]+)$/i);
     if (!m || m[2].trim().length < 40) return fallback;
+    // Never let a placeholder sign-off leak through — replace or append ours.
+    let body = m[2].trim();
+    body = body.replace(/\[(your\s)?name\]/gi, "The Passport concierge");
+    if (!/passport concierge/i.test(body.split("\n").slice(-3).join("\n"))) {
+      body += "\n\nBest,\nThe Passport concierge";
+    }
     return {
       subject: m[1].trim().slice(0, 140),
-      body: m[2].trim().slice(0, MAX_BODY),
+      body: body.slice(0, MAX_BODY),
     };
   } catch (err) {
     console.error("intro compose failed:", err);
