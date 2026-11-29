@@ -11,6 +11,7 @@ import type {
 } from "@/lib/types";
 import { logEngagement } from "./store";
 import { requestIntro } from "@/lib/matching";
+import { canonicalCity } from "@/lib/location/metros";
 
 const fmt = (s: string) => s.trim().toLowerCase();
 
@@ -93,6 +94,9 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
         if (Object.keys(update).length === 0) {
           return { ok: false, error: "No fields provided." };
         }
+        if (typeof update.current_city === "string") {
+          update.current_city = canonicalCity(update.current_city as string);
+        }
         const cityChanged =
           typeof update.current_city === "string" &&
           norm(update.current_city as string) !== norm(profile.current_city);
@@ -149,7 +153,8 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
 
         const rows = (data as DirectoryProfile[]).filter((p) => {
           if (name && !norm(p.full_name).includes(norm(name))) return false;
-          if (city && norm(p.current_city) !== norm(city)) return false;
+          if (city && canonicalCity(p.current_city) !== canonicalCity(city))
+            return false;
           if (industry) {
             const t = norm(industry);
             const hay = [
@@ -192,7 +197,7 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
         days_ahead: z.number().int().min(1).max(90).default(30),
       }),
       execute: async ({ city, days_ahead }) => {
-        const target = city ?? profile.current_city ?? "";
+        const target = canonicalCity(city ?? profile.current_city ?? "");
         // Sanitized for embedding in a PostgREST or() filter (`,` and `()`
         // are delimiters there).
         const orCity = target.replace(/[,()]/g, "");

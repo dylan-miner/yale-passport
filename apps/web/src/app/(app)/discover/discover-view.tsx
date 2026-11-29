@@ -11,6 +11,7 @@ import type {
   MatchStatus,
 } from "@/lib/types";
 import { cityPhoto, eventPhoto } from "@/lib/city-photos";
+import { canonicalCity } from "@/lib/location/metros";
 import {
   Badge,
   Button,
@@ -158,7 +159,10 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   const router = useRouter();
   // A confirmed trip steers Discover to the travel city; browsing other
   // cities via the selector never changes where "home" is.
-  const [city, setCity] = useState(data.activeTrip?.city ?? data.me.city);
+  const meCity = canonicalCity(data.me.city);
+  const [city, setCity] = useState(
+    canonicalCity(data.activeTrip?.city ?? data.me.city),
+  );
   const [matchStatus, setMatchStatus] = useState(data.matchStatus);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -179,26 +183,32 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
     // span dozens of one-off cities that shouldn't clutter discovery.
     // "Online" is appended so virtual events get their own view.
     const all = [...new Set<string>([
-      data.me.city,
-      ...data.alumni.map((a) => a.current_city),
+      meCity,
+      ...data.alumni.map((a) => canonicalCity(a.current_city)),
     ])].sort((a, b) =>
-      a === data.me.city ? -1 : b === data.me.city ? 1 : a.localeCompare(b),
+      a === meCity ? -1 : b === meCity ? 1 : a.localeCompare(b),
     );
     if (data.events.some((e) => e.is_online)) all.push("Online");
     return all;
-  }, [data]);
+  }, [data, meCity]);
 
-  const alumniInCity = data.alumni.filter((a) => a.current_city === city);
+  const alumniInCity = data.alumni.filter(
+    (a) => canonicalCity(a.current_city) === city,
+  );
   const eventsInCity =
     city === "Online"
       ? data.events.filter((e) => e.is_online)
-      : data.events.filter((e) => e.city === city && !e.is_online);
-  const resourcesInCity = data.resources.filter((r) => r.city === city);
+      : data.events.filter(
+          (e) => canonicalCity(e.city) === city && !e.is_online,
+        );
+  const resourcesInCity = data.resources.filter(
+    (r) => canonicalCity(r.city) === city,
+  );
   const isOnline = city === "Online";
 
   // What choosing a city means — labels carry the real context.
   const cityLabel = (c: string) =>
-    c === data.me.city
+    c === meCity
       ? `Living in ${c}`
       : c === data.activeTrip?.city
         ? `Visiting ${c}`
@@ -231,7 +241,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
         setNotice(
           kind === "relocation"
             ? `${cityToReport} is your new home base — check the concierge for recommendations.`
-            : cityToReport === data.me.city
+            : cityToReport === meCity
               ? `Welcome home — Discover is back on ${cityToReport}.`
               : `Trip noted — I'll send ${cityToReport} recommendations to your concierge thread.`,
         );
@@ -587,7 +597,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
           <div className="mt-3 flex flex-col gap-2 text-sm text-ink">
             <p>
               <span className="text-ink-soft">Home base:</span>{" "}
-              <span className="font-medium">{data.me.city}</span>
+              <span className="font-medium">{meCity}</span>
             </p>
             {data.activeTrip ? (
               <div className="rounded-xl border border-yale/20 bg-yale/5 p-3">

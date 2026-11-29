@@ -4,6 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { canonicalCity } from "@/lib/location/metros";
 import { CONSENT_KEYS, type ConsentKey } from "@/lib/types";
 
 const listFrom = (value: FormDataEntryValue | null) =>
@@ -57,8 +58,8 @@ function readProfile(formData: FormData) {
       pronouns: toNull(p.pronouns),
       personal_email: toNull(p.personal_email),
       phone_e164: toNull(p.phone_e164),
-      home_city: p.home_city,
-      current_city: p.current_city,
+      home_city: canonicalCity(p.home_city),
+      current_city: canonicalCity(p.current_city),
       industry: toNull(p.industry),
       company: toNull(p.company),
       role_title: toNull(p.role_title),

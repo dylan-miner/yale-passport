@@ -62,3 +62,44 @@ export function nearestMetro(lat: number, lng: number): string | null {
   }
   return best?.city ?? null;
 }
+
+const normCity = (v: string) =>
+  v.trim().toLowerCase().replace(/\./g, "").replace(/\s+/g, " ");
+
+// Free-text city input → the canonical names used across seed data, event
+// feeds, and directory rows ("New York City"/"NYC" → "New York"). Unknown
+// cities pass through unchanged so real places always still work.
+const CITY_ALIASES: Record<string, string> = {
+  nyc: "New York",
+  "new york city": "New York",
+  "new york ny": "New York",
+  manhattan: "New York",
+  brooklyn: "New York",
+  queens: "New York",
+  "the bronx": "New York",
+  bronx: "New York",
+  sf: "San Francisco",
+  "san fran": "San Francisco",
+  "bay area": "San Francisco",
+  la: "Los Angeles",
+  "los angeles ca": "Los Angeles",
+  dc: "Washington DC",
+  "washington d c": "Washington DC",
+  washington: "Washington DC",
+  chi: "Chicago",
+  "new haven ct": "New Haven",
+};
+
+export function canonicalCity(input: string | null | undefined): string {
+  const raw = (input ?? "").trim();
+  if (!raw) return raw;
+  // Drop a trailing ", ST"/", State" suffix ("Boston, MA" → "Boston").
+  const stripped = raw.replace(/,\s*[A-Za-z. ]+$/, "");
+  for (const candidate of [raw, stripped]) {
+    const key = normCity(candidate);
+    if (CITY_ALIASES[key]) return CITY_ALIASES[key];
+    const metro = METROS.find((m) => normCity(m.city) === key);
+    if (metro) return metro.city;
+  }
+  return raw;
+}

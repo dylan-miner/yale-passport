@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionProfile } from "@/lib/auth";
 import { confirmLocation, getTravelContext } from "@/lib/location/lifecycle";
+import { canonicalCity } from "@/lib/location/metros";
 import { sendLocationNotice } from "@/lib/location/proactive";
 import { logEngagement } from "@/lib/concierge/store";
 import type { Profile } from "@/lib/types";
@@ -32,7 +33,8 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { city, kind, starts_on, ends_on, source } = parsed.data;
+  const { kind, starts_on, ends_on, source } = parsed.data;
+  const city = canonicalCity(parsed.data.city);
 
   const { signal, deduped } = await confirmLocation({
     profile,
