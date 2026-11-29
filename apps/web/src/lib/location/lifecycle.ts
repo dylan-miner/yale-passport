@@ -90,15 +90,18 @@ export async function confirmLocation(args: {
   // A present-tense signal supersedes STARTED open trips only — a
   // future-dated trip the user already logged is a plan, not the present,
   // and survives. A future-dated new signal closes nothing at all.
+  // A relocation also supersedes any prior open relocation: you only live
+  // in one place, so a stale open residence can't dedupe future detection.
   const today = new Date().toISOString().slice(0, 10);
   if (!args.startsOn || args.startsOn <= today) {
-    await supabase
+    let close = supabase
       .from("location_signals")
       .update({ closed_at: new Date().toISOString() })
       .eq("profile_id", profile.id)
-      .eq("kind", "travel")
       .is("closed_at", null)
       .or(`starts_on.is.null,starts_on.lte.${today}`);
+    if (kind !== "relocation") close = close.eq("kind", "travel");
+    await close;
   }
 
   const { data: signal, error } = await supabase

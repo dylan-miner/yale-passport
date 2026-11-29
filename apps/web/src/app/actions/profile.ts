@@ -3,8 +3,9 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { getMyProfile, requireUser } from "@/lib/auth";
 import { canonicalCity } from "@/lib/location/metros";
+import { confirmLocation } from "@/lib/location/lifecycle";
 import { CONSENT_KEYS, type ConsentKey, type WorkEntry } from "@/lib/types";
 
 const listFrom = (value: FormDataEntryValue | null) =>
@@ -148,11 +149,27 @@ export async function updateProfile(
   const parsed = readProfile(formData);
   if ("error" in parsed) return { error: parsed.error };
 
+  const before = await getMyProfile(supabase, user.id);
   const { error } = await supabase
     .from("profiles")
     .update(parsed.row)
     .eq("user_id", user.id);
   if (error) return { error: error.message };
+
+  // A manual city change is a relocation — log it so detection stays
+  // coherent (closes any stale open signals, e.g. the user's old city).
+  if (
+    before &&
+    parsed.row.current_city &&
+    parsed.row.current_city.toLowerCase() !== before.current_city.toLowerCase()
+  ) {
+    await confirmLocation({
+      profile: { ...before, current_city: parsed.row.current_city },
+      city: parsed.row.current_city,
+      kind: "relocation",
+      source: "manual",
+    });
+  }
 
   revalidatePath("/profile");
   return { saved: true };

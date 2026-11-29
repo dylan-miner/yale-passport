@@ -12,6 +12,7 @@ import type {
 import { logEngagement } from "./store";
 import { requestIntro } from "@/lib/matching";
 import { canonicalCity } from "@/lib/location/metros";
+import { confirmLocation } from "@/lib/location/lifecycle";
 
 const fmt = (s: string) => s.trim().toLowerCase();
 
@@ -111,12 +112,11 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
         if (error) return { ok: false, error: error.message };
 
         if (cityChanged) {
-          await supabase.from("location_signals").insert({
-            profile_id: profile.id,
-            source: channel === "sms" ? "sms" : "manual",
+          await confirmLocation({
+            profile,
+            city: update.current_city as string,
             kind: "relocation",
-            city: update.current_city,
-            confirmed: true,
+            source: channel === "sms" ? "sms" : "manual",
           });
         }
         await logEngagement("profile_updated", profile.id, {
