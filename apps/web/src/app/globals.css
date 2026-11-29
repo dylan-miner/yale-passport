@@ -249,6 +249,9 @@ select:focus-visible,
 }
 .passport-portrait {
   height: clamp(105px, 11vw, 156px);
+  /* Headshots anchor to the top so faces aren't clipped by the banner crop. */
+  background-position-x: center;
+  background-position-y: top;
 }
 .passport-person-name,
 .passport-reason,

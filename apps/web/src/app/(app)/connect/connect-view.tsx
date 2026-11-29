@@ -37,7 +37,7 @@ function CirclePortrait({
       <img
         src={src}
         alt={name}
-        className={`${size} shrink-0 rounded-full object-cover`}
+        className={`${size} shrink-0 rounded-full object-cover object-top`}
       />
     );
   }

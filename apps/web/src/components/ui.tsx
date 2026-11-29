@@ -187,7 +187,7 @@ export function Avatar({
       <img
         src={src}
         alt={name}
-        className={cx("shrink-0 rounded-full object-cover", dims, className)}
+        className={cx("shrink-0 rounded-full object-cover object-top", dims, className)}
       />
     );
   }
