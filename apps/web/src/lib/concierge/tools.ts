@@ -30,6 +30,7 @@ function summarize(p: DirectoryProfile) {
     interests: p.interests,
     networking_goals: p.networking_goals,
     alumni_id: p.id,
+    avatar_url: p.avatar_path ? `/api/avatar/${p.id}` : null,
   };
 }
 
@@ -223,6 +224,9 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
             where: e.is_online ? "Online" : e.venue,
             neighborhood: e.neighborhood,
             about: e.description,
+            image_url: e.image_url,
+            city: e.city,
+            is_online: e.is_online,
             source:
               e.source === "yaa"
                 ? "Yale Alumni Association"

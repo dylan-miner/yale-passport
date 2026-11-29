@@ -85,6 +85,44 @@ function toModelMessages(history: Message[]): ModelMessage[] {
   }));
 }
 
+// Structured recommendations surfaced by this turn's tool calls — persisted
+// in message.meta so the UI can render rich alumni/event cards that survive
+// reloads. Only actual tool output is stored (no fabricated fields).
+type ToolCards = { alumni: unknown[]; events: unknown[] };
+
+function collectToolCards(result: {
+  steps?: { toolResults?: { toolName?: string; output?: unknown }[] }[];
+}): ToolCards | null {
+  const alumni: unknown[] = [];
+  const events: unknown[] = [];
+  const seenAlumni = new Set<string>();
+  const seenEvents = new Set<string>();
+  for (const step of result.steps ?? []) {
+    for (const tr of step.toolResults ?? []) {
+      const out = tr.output as Record<string, unknown> | undefined;
+      if (tr.toolName === "search_alumni" && Array.isArray(out?.alumni)) {
+        for (const a of out.alumni as { alumni_id?: string }[]) {
+          if (a?.alumni_id && !seenAlumni.has(a.alumni_id)) {
+            seenAlumni.add(a.alumni_id);
+            alumni.push(a);
+          }
+        }
+      }
+      if (tr.toolName === "list_events" && Array.isArray(out?.events)) {
+        for (const e of out.events as { title?: string; when?: string }[]) {
+          const key = `${e?.title}|${e?.when}`;
+          if (e?.title && !seenEvents.has(key)) {
+            seenEvents.add(key);
+            events.push(e);
+          }
+        }
+      }
+    }
+  }
+  if (!alumni.length && !events.length) return null;
+  return { alumni: alumni.slice(0, 6), events: events.slice(0, 4) };
+}
+
 export type EngineResult = {
   replies: Message[];
   conversationId: string;
@@ -120,6 +158,7 @@ export async function handleConciergeMessage(args: {
   ]);
 
   let replyText: string;
+  let cards: ToolCards | null = null;
   try {
     const result = await generateText({
       model: openai(MODEL),
@@ -132,6 +171,7 @@ export async function handleConciergeMessage(args: {
     replyText =
       result.text.trim() ||
       "Sorry — I blanked for a second. Can you say that another way?";
+    cards = collectToolCards(result);
   } catch (err) {
     console.error("concierge engine error:", err);
     replyText =
@@ -144,6 +184,7 @@ export async function handleConciergeMessage(args: {
     channel,
     direction: "outbound",
     body: replyText,
+    ...(cards ? { meta: cards } : {}),
   });
   await logEngagement("concierge_message_out", profile.id, { channel });
 

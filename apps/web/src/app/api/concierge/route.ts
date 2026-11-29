@@ -25,6 +25,7 @@ export async function GET() {
       sender_type: m.sender_type,
       body: m.body,
       channel: m.channel,
+      meta: m.meta,
       created_at: m.created_at,
     })),
   });
@@ -52,6 +53,7 @@ export async function POST(request: Request) {
       id: m.id,
       sender_type: m.sender_type,
       body: m.body,
+      meta: m.meta,
       created_at: m.created_at,
     })),
   });

@@ -93,17 +93,19 @@ export function AppNav({
     <>
       {/* desktop top bar */}
       <header className="sticky top-0 z-20 hidden border-b border-line-soft bg-paper/85 backdrop-blur-md md:block">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-8">
-          <Link href="/discover">
-            <Wordmark />
+        <div className="relative mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between px-8">
+          <Link href="/discover" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yale/40 rounded-lg">
+            <Wordmark size="lg" />
           </Link>
-          <nav className="flex h-16 items-center gap-7">
+          {/* Tabs are centered in the bar, independent of logo/controls */}
+          <nav className="absolute left-1/2 flex h-full -translate-x-1/2 items-center gap-9">
             {tabs.map((t) => (
               <Link
                 key={t.href}
                 href={t.href}
                 className={cx(
-                  "relative flex h-16 items-center text-sm transition-colors",
+                  "relative flex h-full items-center text-[15px] transition-colors",
+                  "focus-visible:outline-none",
                   isActive(t.href)
                     ? "font-semibold text-yale"
                     : "text-ink-soft hover:text-yale",
@@ -111,32 +113,32 @@ export function AppNav({
               >
                 {t.label}
                 {t.href === "/connect" && unreadCount > 0 && (
-                  <span className="ml-1 h-1.5 w-1.5 rounded-full bg-gold" />
+                  <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-gold" />
                 )}
                 {isActive(t.href) && (
                   <span className="absolute inset-x-0 bottom-0 h-0.5 bg-yale" />
                 )}
               </Link>
             ))}
-            <div className="flex items-center gap-1.5">
-              <BellLink
-                active={isActive("/notifications")}
-                unread={unreadCount}
-              />
-              {user && (
-                <Link
-                  href="/profile"
-                  aria-label="Your profile"
-                  className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-1.5 transition hover:bg-yale/5"
-                >
-                  <Avatar name={user.name} src={user.avatarUrl} size="sm" />
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5 text-ink-soft">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </Link>
-              )}
-            </div>
           </nav>
+          <div className="flex items-center gap-1.5">
+            <BellLink
+              active={isActive("/notifications")}
+              unread={unreadCount}
+            />
+            {user && (
+              <Link
+                href="/profile"
+                aria-label="Your profile"
+                className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-1.5 transition hover:bg-yale/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yale/40"
+              >
+                <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5 text-ink-soft">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 

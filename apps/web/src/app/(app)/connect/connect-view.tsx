@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { MatchSummary } from "@/lib/matching";
-import { Avatar, Empty, Notice } from "@/components/ui";
+import { Avatar, Empty, Notice, initials } from "@/components/ui";
 
 type Match = MatchSummary;
 
@@ -42,6 +42,26 @@ function stageIndex(status: string | undefined): number {
   if (status === "meeting_arranged") return 1;
   if (status === "pending" || status === "send_failed") return -1;
   return 0; // sent | simulated | replied
+}
+
+// Rectangular portrait — the two halves of a mutual introduction.
+function Portrait({ name, src }: { name: string; src: string | null }) {
+  if (src) {
+    return (
+      // Signed /api/avatar route — not optimizable.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={name}
+        className="h-16 w-12 rounded-2xl object-cover sm:h-20 sm:w-16"
+      />
+    );
+  }
+  return (
+    <div className="flex h-16 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-yale to-yale-deep font-display text-base font-semibold text-white/85 sm:h-20 sm:w-16 sm:text-lg">
+      {initials(name)}
+    </div>
+  );
 }
 
 function PersonRow({ m, large }: { m: Match; large?: boolean }) {
@@ -237,51 +257,6 @@ export function ConnectView({
         </section>
       )}
 
-      {outgoing.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
-            Waiting on them
-          </h2>
-          {outgoing.map((m) => (
-            <div
-              key={m.id}
-              className="rounded-3xl border border-line bg-white p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <PersonRow m={m} />
-                <StatusChip status={m.status} />
-              </div>
-              {m.match_reason && (
-                <p className="mt-3 text-sm text-ink-soft">{m.match_reason}</p>
-              )}
-              {m.counterpart.is_synthetic && (
-                <div className="mt-4 rounded-2xl border border-dashed border-amber-300 bg-amber-50 px-4 py-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
-                    Simulation — synthetic alum, no real person responds
-                  </p>
-                  <div className="mt-2 flex gap-2">
-                    <button
-                      onClick={() => void simulate(m.id, "accept")}
-                      disabled={busy !== null}
-                      className="rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40"
-                    >
-                      Simulate: they accept
-                    </button>
-                    <button
-                      onClick={() => void simulate(m.id, "decline")}
-                      disabled={busy !== null}
-                      className="rounded-full border border-amber-300 px-4 py-1.5 text-xs text-amber-900 disabled:opacity-40"
-                    >
-                      Simulate: they pass
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </section>
-      )}
-
       {mutual.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
@@ -292,24 +267,26 @@ export function ConnectView({
               key={m.id}
               className="overflow-hidden rounded-3xl border border-gold/30 bg-letter"
             >
-              <div className="flex items-start justify-between gap-3 p-6 pb-0">
-                <div className="flex items-start gap-3">
-                  <div className="relative">
-                    <Avatar
+              <div className="flex items-start justify-between gap-3 p-7 pb-0">
+                <div className="flex items-center gap-5">
+                  {/* Two equal portraits joined by a gold connection mark */}
+                  <div className="flex items-center">
+                    <Portrait
                       name={m.counterpart.full_name}
                       src={m.counterpart.avatar_url}
-                      size="lg"
                     />
-                    <Avatar
-                      name={me.name}
-                      src={me.avatarUrl}
-                      size="sm"
-                      className="absolute -bottom-1 -right-1 ring-2 ring-letter"
-                    />
+                    <span className="mx-2.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
+                        <circle cx="8" cy="8" r="3.2" />
+                        <circle cx="16.5" cy="9.5" r="2.6" />
+                        <path d="M3.5 19c.6-3 2.4-4.6 4.5-4.6s3.9 1.6 4.5 4.6M14 15.4c2.6.1 4.4 1.6 5 4" />
+                      </svg>
+                    </span>
+                    <Portrait name={me.name} src={me.avatarUrl} />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="truncate font-display text-lg font-medium text-ink">
+                      <p className="font-display text-lg font-medium leading-tight text-ink">
                         You & {m.counterpart.full_name}{" "}
                         <span className="text-ink-soft">
                           &lsquo;{String(m.counterpart.grad_year).slice(-2)}
@@ -329,7 +306,7 @@ export function ConnectView({
                       return (
                         <>
                           {work && (
-                            <p className="truncate text-sm text-ink">{work}</p>
+                            <p className="text-sm text-ink">{work}</p>
                           )}
                           <p className="text-xs text-ink-soft">
                             {c.current_city}
@@ -342,23 +319,42 @@ export function ConnectView({
                 <StatusChip status={m.status} />
               </div>
               {m.intro && (
-                <div className="mx-6 mt-4 flex items-center gap-1.5">
-                  {INTRO_STAGES.map((s, i) => (
-                    <div key={s.key} className="flex items-center gap-1.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          i <= stageIndex(m.intro!.status)
-                            ? "bg-yale text-white"
-                            : "bg-ink/5 text-ink-soft"
-                        }`}
+                <div className="mx-7 mt-5 flex items-start">
+                  {INTRO_STAGES.map((s, i) => {
+                    const reached = i <= stageIndex(m.intro!.status);
+                    return (
+                      <div
+                        key={s.key}
+                        className={`flex items-center ${i < INTRO_STAGES.length - 1 ? "flex-1" : ""}`}
                       >
-                        {s.label}
-                      </span>
-                      {i < INTRO_STAGES.length - 1 && (
-                        <span className="h-px w-3 bg-line" />
-                      )}
-                    </div>
-                  ))}
+                        <div className="flex flex-col items-center gap-1.5">
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${
+                              reached
+                                ? "bg-yale"
+                                : "border-2 border-line bg-transparent"
+                            }`}
+                          />
+                          <span
+                            className={`whitespace-nowrap text-[10px] font-medium uppercase tracking-wide ${
+                              reached ? "text-yale" : "text-ink-soft"
+                            }`}
+                          >
+                            {s.label}
+                          </span>
+                        </div>
+                        {i < INTRO_STAGES.length - 1 && (
+                          <span
+                            className={`mx-3 -mt-5 h-px flex-1 ${
+                              i < stageIndex(m.intro!.status)
+                                ? "bg-yale/60"
+                                : "bg-line"
+                            }`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
                   {m.intro.status === "send_failed" && (
                     <span className="ml-1 text-[11px] font-medium text-amber-700">
                       email didn&apos;t send
@@ -405,12 +401,12 @@ export function ConnectView({
                   </div>
                 )}
               {m.intro_draft && (
-                <div className="px-6 pt-5">
+                <div className="px-7 pt-6">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold">
                     From your concierge
                   </p>
                   <div className="mt-2 h-px w-10 bg-gold/60" />
-                  <p className="mt-3 font-display text-[15px] leading-relaxed text-ink">
+                  <p className="mt-3 font-display text-lg italic leading-relaxed text-ink">
                     {m.intro_draft}
                   </p>
                 </div>
@@ -493,18 +489,54 @@ export function ConnectView({
 
         </div>
 
-        {/* Right rail — history + how it works */}
-        <aside className="mt-10 flex flex-col gap-4 lg:mt-0">
-          <div className="rounded-3xl border border-line bg-white p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
-              How it works
-            </p>
-            <p className="mt-2.5 text-sm leading-relaxed text-ink">
-              Introductions are double opt-in — nothing is shared until you
-              both say yes. Opt into email and the concierge sends a joint
-              intro, then helps coordinate in-thread.
-            </p>
-          </div>
+        {/* Right rail — pending + history */}
+        <aside className="mt-10 flex flex-col gap-6 lg:mt-0">
+      {outgoing.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
+            Waiting on them
+          </h2>
+          {outgoing.map((m) => (
+            <div
+              key={m.id}
+              className="rounded-2xl border border-line bg-white p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <PersonRow m={m} />
+                <StatusChip status={m.status} />
+              </div>
+              {m.match_reason && (
+                <p className="mt-3 text-xs leading-snug text-ink-soft">
+                  {m.match_reason}
+                </p>
+              )}
+              {m.counterpart.is_synthetic && (
+                <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-3 py-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
+                    Demo alum — no real person responds
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <button
+                      onClick={() => void simulate(m.id, "accept")}
+                      disabled={busy !== null}
+                      className="rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-medium text-white disabled:opacity-40"
+                    >
+                      Simulate accept
+                    </button>
+                    <button
+                      onClick={() => void simulate(m.id, "decline")}
+                      disabled={busy !== null}
+                      className="rounded-full border border-amber-300 px-3 py-1 text-[11px] text-amber-900 disabled:opacity-40"
+                    >
+                      Simulate pass
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
 
       {closed.length > 0 && (
         <section className="flex flex-col gap-2">
@@ -527,6 +559,19 @@ export function ConnectView({
             </div>
           ))}
         </section>
+      )}
+
+      {outgoing.length === 0 && closed.length === 0 && (
+        <div className="rounded-3xl border border-line bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            How it works
+          </p>
+          <p className="mt-2.5 text-sm leading-relaxed text-ink">
+            Introductions are double opt-in — nothing is shared until you
+            both say yes. Opt into email and the concierge sends a joint
+            intro, then helps coordinate in-thread.
+          </p>
+        </div>
       )}
         </aside>
       </div>

@@ -143,9 +143,9 @@ export function ProfileView({
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       {/* Editorial membership block */}
-      <div className="grid gap-6 md:grid-cols-[16rem_1fr] md:items-start">
+      <div className="grid gap-6 md:grid-cols-[18rem_1fr] md:items-start">
         {/* Photo block */}
-        <div className="relative aspect-square overflow-hidden rounded-3xl bg-yale shadow-sm">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-yale shadow-sm">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -211,9 +211,9 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* Identity strip */}
-      <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
-        <div className="bg-white p-5">
+      {/* Identity strip — editorial columns with hairline rules, no box */}
+      <div className="border-y border-line-soft sm:grid sm:grid-cols-3 sm:divide-x sm:divide-line-soft">
+        <div className="border-b border-line-soft py-5 sm:border-b-0 sm:pr-8">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
             <span className="flex h-6 w-6 items-center justify-center rounded bg-yale font-display text-[11px] font-bold text-white">Y</span>
             Yale University
@@ -223,7 +223,7 @@ export function ProfileView({
           </p>
           <p className="text-xs text-ink-soft">Home: {profile.home_city}</p>
         </div>
-        <div className="bg-white p-5">
+        <div className="border-b border-line-soft py-5 sm:border-b-0 sm:px-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
             Work
           </p>
@@ -238,7 +238,7 @@ export function ProfileView({
             <p className="text-xs text-ink-soft">{profile.industry}</p>
           )}
         </div>
-        <div className="bg-white p-5">
+        <div className="py-5 sm:pl-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
             Interests
           </p>

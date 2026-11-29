@@ -16,7 +16,7 @@ export function Button({
     <button
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none",
-        size === "sm" ? "px-3.5 py-1.5 text-xs" : "px-4 py-2.5 text-sm",
+        size === "sm" ? "h-9 px-3.5 text-xs" : "h-11 px-5 text-sm",
         variant === "primary" && "bg-yale text-white hover:bg-yale-deep",
         variant === "affirm" && "bg-affirm text-white hover:bg-affirm/90",
         variant === "secondary" &&
@@ -126,12 +126,19 @@ export function Toggle({
   );
 }
 
-export function Wordmark({ dark = false }: { dark?: boolean }) {
+export function Wordmark({
+  dark = false,
+  size = "md",
+}: {
+  dark?: boolean;
+  size?: "md" | "lg";
+}) {
   return (
     <div className="flex items-center gap-2.5">
       <span
         className={cx(
-          "flex h-9 w-9 items-center justify-center rounded-lg font-display text-lg font-semibold",
+          "flex items-center justify-center rounded-lg font-display font-semibold",
+          size === "lg" ? "h-10 w-10 text-xl" : "h-9 w-9 text-lg",
           dark ? "bg-white text-yale" : "bg-yale text-white",
         )}
       >
@@ -139,7 +146,8 @@ export function Wordmark({ dark = false }: { dark?: boolean }) {
       </span>
       <span
         className={cx(
-          "font-display text-xl tracking-tight",
+          "font-display tracking-tight",
+          size === "lg" ? "text-2xl" : "text-xl",
           dark ? "text-white" : "text-yale",
         )}
       >

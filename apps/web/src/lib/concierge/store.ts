@@ -59,6 +59,7 @@ export async function appendMessage(args: {
   channel: Channel;
   direction: Direction;
   body: string;
+  meta?: Record<string, unknown>;
 }): Promise<Message> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
@@ -70,6 +71,7 @@ export async function appendMessage(args: {
       channel: args.channel,
       direction: args.direction,
       body: args.body,
+      meta: args.meta ?? {},
     })
     .select("*")
     .single();

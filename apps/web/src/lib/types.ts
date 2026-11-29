@@ -136,6 +136,7 @@ export interface Message {
   channel: Channel;
   direction: Direction;
   body: string;
+  meta: Record<string, unknown>;
   twilio_sid: string | null;
   created_at: string;
 }
