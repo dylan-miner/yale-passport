@@ -170,14 +170,14 @@ export function LocationPrompt() {
 
   if (prompt.mode === "thanks") {
     return (
-      <div className="mb-5 rounded-2xl border border-affirm/30 bg-affirm-soft px-5 py-3.5 text-sm text-affirm">
+      <div className="fixed inset-x-4 bottom-[72px] z-50 rounded-2xl border border-affirm/30 bg-affirm-soft px-5 py-3.5 text-sm text-affirm shadow-lg md:inset-x-auto md:bottom-8 md:right-8 md:w-[400px]">
         {prompt.text}
       </div>
     );
   }
 
   return (
-    <div className="mb-5 rounded-2xl border border-yale/25 bg-white p-5 shadow-sm">
+    <div className="fixed inset-x-4 bottom-[72px] z-50 rounded-2xl border border-yale/25 bg-white p-5 shadow-lg md:inset-x-auto md:bottom-8 md:right-8 md:w-[400px]">
       {prompt.mode === "away" ? (
         <>
           <p className="text-sm font-medium text-ink">
