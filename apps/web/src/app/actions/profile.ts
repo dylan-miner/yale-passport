@@ -15,6 +15,7 @@ const listFrom = (value: FormDataEntryValue | null) =>
 const profileSchema = z.object({
   full_name: z.string().trim().min(1, "Name is required"),
   grad_year: z.coerce.number().int().min(1900).max(2100),
+  pronouns: z.string().trim().max(40),
   personal_email: z.union([z.literal(""), z.string().trim().email()]),
   phone_e164: z.union([z.literal(""), z.string().trim().regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number")]),
   home_city: z.string().trim().min(1, "Home city is required"),
@@ -33,6 +34,7 @@ function readProfile(formData: FormData) {
   const parsed = profileSchema.safeParse({
     full_name: formData.get("full_name"),
     grad_year: formData.get("grad_year"),
+    pronouns: formData.get("pronouns"),
     personal_email: formData.get("personal_email"),
     phone_e164: formData.get("phone_e164"),
     home_city: formData.get("home_city"),
@@ -52,6 +54,7 @@ function readProfile(formData: FormData) {
     row: {
       full_name: p.full_name,
       grad_year: p.grad_year,
+      pronouns: toNull(p.pronouns),
       personal_email: toNull(p.personal_email),
       phone_e164: toNull(p.phone_e164),
       home_city: p.home_city,

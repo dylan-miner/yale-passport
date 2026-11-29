@@ -47,6 +47,7 @@ const PROFILE = isDylan
   ? {
       full_name: "Dylan Miner",
       grad_year: 2027,
+      pronouns: "she/her",
       personal_email: email,
       phone_e164: null,
       home_city: "New Haven",
@@ -64,6 +65,7 @@ const PROFILE = isDylan
   : {
       full_name: arg("--name") ?? email.split("@")[0],
       grad_year: Number(arg("--year") ?? 2027),
+      pronouns: arg("--pronouns"),
       personal_email: email,
       phone_e164: null,
       home_city: "New Haven",

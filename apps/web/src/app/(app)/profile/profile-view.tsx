@@ -9,7 +9,7 @@ import {
 } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
 import { CONSENT_KEYS, type Consent, type ConsentKey, type Profile } from "@/lib/types";
-import { Button, Card, Field, Input, Toggle } from "@/components/ui";
+import { Button, Card, Field, Input, Select, Toggle } from "@/components/ui";
 
 function initials(name: string) {
   return name
@@ -142,6 +142,14 @@ export function ProfileView({
                     required
                     defaultValue={profile.grad_year}
                   />
+                </Field>
+                <Field label="Pronouns" hint="Optional — used by the concierge">
+                  <Select name="pronouns" defaultValue={profile.pronouns ?? ""}>
+                    <option value="">Prefer not to say</option>
+                    <option value="she/her">she/her</option>
+                    <option value="he/him">he/him</option>
+                    <option value="they/them">they/them</option>
+                  </Select>
                 </Field>
               </div>
             </section>

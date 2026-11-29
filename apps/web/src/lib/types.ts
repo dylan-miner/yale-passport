@@ -16,6 +16,7 @@ export interface Profile {
   user_id: string | null;
   full_name: string;
   grad_year: number;
+  pronouns: string | null;
   personal_email: string | null;
   phone_e164: string | null;
   home_city: string;

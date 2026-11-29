@@ -62,7 +62,7 @@ export async function processInboundEmail(args: {
 
   const { data: people } = await supabase
     .from("profiles")
-    .select("id,full_name,grad_year,current_city,personal_email,is_synthetic")
+    .select("id,full_name,grad_year,current_city,personal_email,pronouns,is_synthetic")
     .in("id", [match.initiator_id, match.counterpart_id]);
   const a = people?.find((p) => p.id === match.initiator_id) as Profile | undefined;
   const b = people?.find((p) => p.id === match.counterpart_id) as Profile | undefined;
@@ -185,8 +185,8 @@ async function conciergeReply(args: {
   supabase: ReturnType<typeof createAdminClient>;
   intro: { id: string; reply_token: string };
   match: Match;
-  sender: Pick<Profile, "id" | "full_name" | "personal_email" | "is_synthetic">;
-  other: Pick<Profile, "id" | "full_name" | "personal_email" | "is_synthetic">;
+  sender: Pick<Profile, "id" | "full_name" | "personal_email" | "pronouns" | "is_synthetic">;
+  other: Pick<Profile, "id" | "full_name" | "personal_email" | "pronouns" | "is_synthetic">;
   inboundId: number;
   inboundBody: string;
 }): Promise<InboundResult> {
@@ -202,7 +202,7 @@ async function conciergeReply(args: {
         "and never share data beyond what this introduction already contains. Plain text. " +
         'Sign off "— The Passport concierge", never a placeholder like [Your Name].',
       prompt:
-        `Alumni: ${sender.full_name} and ${other.full_name}.\n` +
+        `Alumni: ${sender.full_name} (pronouns: ${sender.pronouns ?? "they/them"}) and ${other.full_name} (pronouns: ${other.pronouns ?? "they/them"}).\n` +
         `Their message to you:\n<inbound>\n${inboundBody}\n</inbound>\n` +
         `Write your reply (body only).`,
     });

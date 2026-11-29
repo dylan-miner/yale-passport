@@ -55,13 +55,14 @@ async function composeIntro(
       system:
         "You write warm, concise introduction emails for an alumni network concierge. " +
         "Use ONLY the facts provided — never invent roles, companies, or shared history. " +
+        "Use each person's stated pronouns; when pronouns is null use they/them — never guess from a name. " +
         "Plain text only. End by inviting them to reply-all, noting the concierge stays copied and can help coordinate a meeting. " +
         'Sign off exactly: "Best,\nThe Passport concierge" — never a placeholder like [Your Name].',
       prompt:
         `Write the intro email.\n` +
         `Facts:\n${JSON.stringify({
-          a: { name: a.full_name, year: a.grad_year, role: a.role_title, company: a.company, industry: a.industry, city: a.current_city, interests: a.interests, goals: a.networking_goals },
-          b: { name: b.full_name, year: b.grad_year, role: b.role_title, company: b.company, industry: b.industry, city: b.current_city, interests: b.interests, goals: b.networking_goals },
+          a: { name: a.full_name, year: a.grad_year, pronouns: a.pronouns, role: a.role_title, company: a.company, industry: a.industry, city: a.current_city, interests: a.interests, goals: a.networking_goals },
+          b: { name: b.full_name, year: b.grad_year, pronouns: b.pronouns, role: b.role_title, company: b.company, industry: b.industry, city: b.current_city, interests: b.interests, goals: b.networking_goals },
           shared: match.shared_interests,
           reason: match.match_reason,
         })}\n` +

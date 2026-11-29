@@ -5,7 +5,7 @@ import Image from "next/image";
 import { completeOnboarding, type ProfileFormState } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
 import { CONSENT_KEYS, type ConsentKey } from "@/lib/types";
-import { Button, Card, Field, Input, Toggle, Wordmark } from "@/components/ui";
+import { Button, Card, Field, Input, Select, Toggle, Wordmark } from "@/components/ui";
 
 const INTEREST_OPTIONS = [
   "startups", "product", "climate tech", "finance", "consulting",
@@ -163,10 +163,18 @@ export function OnboardingForm({ email }: { email: string }) {
               <Field label="Grad year">
                 <Input name="grad_year" type="number" required placeholder="2024" min={1900} max={2100} />
               </Field>
-              <Field label="Phone" hint="For the SMS concierge">
-                <Input name="phone_e164" type="tel" placeholder="+1 555 123 4567" />
+              <Field label="Pronouns" hint="Optional">
+                <Select name="pronouns" defaultValue="">
+                  <option value="">Prefer not to say</option>
+                  <option value="she/her">she/her</option>
+                  <option value="he/him">he/him</option>
+                  <option value="they/them">they/them</option>
+                </Select>
               </Field>
             </div>
+            <Field label="Phone" hint="Optional — shared with matches only if you choose">
+              <Input name="phone_e164" type="tel" placeholder="+1 555 123 4567" />
+            </Field>
             <Field label="Personal email" hint="Not your .edu address — this is how we reach you after it expires.">
               <Input name="personal_email" type="email" defaultValue={email} placeholder="you@example.com" />
             </Field>
