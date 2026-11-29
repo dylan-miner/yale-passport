@@ -163,9 +163,9 @@ export function ProfileView({
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">
       {/* Editorial membership block */}
-      <div className="grid gap-6 md:grid-cols-[18rem_1fr] md:items-start">
-        {/* Photo block */}
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-yale shadow-sm">
+      <div className="grid grid-cols-[auto_1fr] items-start gap-4 sm:gap-6 md:grid-cols-[18rem_1fr]">
+        {/* Photo block — compact portrait on small screens, full column on md+ */}
+        <div className="relative aspect-[4/5] w-24 overflow-hidden rounded-2xl bg-yale shadow-sm sm:w-32 md:w-auto md:rounded-3xl">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -174,7 +174,7 @@ export function ProfileView({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-yale to-yale-night font-display text-6xl font-semibold text-white/90">
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-yale to-yale-night font-display text-3xl font-semibold text-white/90 md:text-6xl">
               {initials(profile.full_name)}
             </div>
           )}
@@ -183,7 +183,7 @@ export function ProfileView({
         <div>
           <Eyebrow>Your Yale story</Eyebrow>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-ink md:text-5xl">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl md:text-5xl">
               {profile.full_name}{" "}
               <span className="text-yale">
                 &rsquo;{String(profile.grad_year).slice(-2)}
