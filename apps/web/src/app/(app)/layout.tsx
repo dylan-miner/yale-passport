@@ -39,7 +39,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={<AppNav />}>
         <NavWithBadge />
       </Suspense>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-8">
+      <main className="w-full flex-1 pb-24 md:pb-6">
         <Suspense fallback={null}>
           <AuthGate>
             <LocationPrompt />

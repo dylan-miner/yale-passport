@@ -41,3 +41,5 @@ yarn-error.log*
 next-env.d.ts
 qa/
 qa-pass1/
+qa*/
+proto-shots/

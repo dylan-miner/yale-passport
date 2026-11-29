@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import Image from "next/image";
 import { signOut } from "@/app/actions/auth";
 import {
   setConsent,
@@ -9,9 +8,8 @@ import {
   type ProfileFormState,
 } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
-import { cityPhoto } from "@/lib/city-photos";
 import { CONSENT_KEYS, type Consent, type ConsentKey, type Profile } from "@/lib/types";
-import { Button, Card, Eyebrow, Field, Input, Select, Toggle } from "@/components/ui";
+import { Button, Card, Field, Input, Select, Toggle } from "@/components/ui";
 import { PhotoField } from "@/components/avatar-upload";
 
 function initials(name: string) {
@@ -141,11 +139,10 @@ export function ProfileView({
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8">
-      {/* Editorial membership block */}
-      <div className="grid gap-6 md:grid-cols-[18rem_1fr] md:items-start">
-        {/* Photo block */}
-        <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-yale shadow-sm">
+    <section className="mx-auto max-w-[1240px] px-5 py-10 lg:px-10 lg:py-16">
+      {/* Member block — portrait + identity, per the prototype */}
+      <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
+        <div className="relative h-[440px] overflow-hidden rounded-[28px] bg-gradient-to-br from-[#bd9b7e] via-[#756251] to-[#153b5a]">
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -160,47 +157,36 @@ export function ProfileView({
           )}
         </div>
 
-        <div>
-          <Eyebrow>Your Yale story</Eyebrow>
-          <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-ink md:text-5xl">
+        <div className="flex flex-col justify-center">
+          <p className="eyebrow">Member profile</p>
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+            <h1 className="font-display text-6xl leading-none lg:text-7xl">
               {profile.full_name}{" "}
               <span className="text-yale">
                 &rsquo;{String(profile.grad_year).slice(-2)}
               </span>
             </h1>
-            <Button
-              variant={editing ? "ghost" : "primary"}
-              size="sm"
+            <button
               onClick={() => setEditing(!editing)}
-              className="shrink-0"
+              className="shrink-0 rounded-full border border-[#173b5d]/25 px-5 py-3 text-sm font-semibold"
             >
-              {editing ? "Done editing" : "Edit profile"}
-            </Button>
+              {editing ? "Done" : "Edit profile"}
+            </button>
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4">
-              <path d="M12 21s-7-5.1-7-11a7 7 0 1 1 14 0c0 5.9-7 11-7 11Z" />
-              <circle cx="12" cy="10" r="2.5" />
-            </svg>
+          <p className="mt-4 text-lg text-[#5d7488]">
             {profile.current_city}
             {(profile.industry || profile.role_title) &&
               ` · ${profile.role_title ?? profile.industry}`}
           </p>
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3.5 py-1.5 text-xs font-medium text-ink">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5 text-gold">
-              <circle cx="8" cy="8" r="3.2" />
-              <circle cx="16.5" cy="9.5" r="2.6" />
-              <path d="M3.5 19c.6-3 2.4-4.6 4.5-4.6s3.9 1.6 4.5 4.6M14 15.4c2.6.1 4.4 1.6 5 4" />
-            </svg>
+          <span className="mt-5 w-fit rounded-full bg-[#efe1b8] px-4 py-2 text-sm font-semibold">
             Open to {openTo}
           </span>
           {bioBits.length > 0 && (
-            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-ink">
+            <p className="mt-6 max-w-2xl text-lg leading-8">
               {bioBits.join(" ")}
             </p>
           )}
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft">
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-ink-soft">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5">
               <path d="M12 3l8 3v6c0 4.4-3.4 7.6-8 9-4.6-1.4-8-4.6-8-9V6l8-3Z" />
             </svg>
@@ -211,72 +197,37 @@ export function ProfileView({
         </div>
       </div>
 
-      {/* Identity strip — editorial columns with hairline rules, no box */}
-      <div className="border-y border-line-soft sm:grid sm:grid-cols-3 sm:divide-x sm:divide-line-soft">
-        <div className="border-b border-line-soft py-5 sm:border-b-0 sm:pr-8">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
-            <span className="flex h-6 w-6 items-center justify-center rounded bg-yale font-display text-[11px] font-bold text-white">Y</span>
-            Yale University
+      {/* Identity strip — eyebrow + serif values, hairline rules */}
+      <div className="mt-10 grid border-y border-[#173b5d]/15 md:grid-cols-3">
+        <div className="border-b border-[#173b5d]/10 p-6 pl-0 md:border-b-0 md:border-r">
+          <p className="eyebrow">Yale</p>
+          <p className="mt-3 font-display text-xl">
+            Class of {profile.grad_year} · {profile.home_city}
           </p>
-          <p className="mt-2.5 text-sm font-medium text-ink">
-            Class of {profile.grad_year}
-          </p>
-          <p className="text-xs text-ink-soft">Home: {profile.home_city}</p>
         </div>
-        <div className="border-b border-line-soft py-5 sm:border-b-0 sm:px-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
-            Work
-          </p>
-          <p className="mt-2.5 text-sm font-medium text-ink">
+        <div className="border-b border-[#173b5d]/10 p-6 md:border-b-0 md:border-r">
+          <p className="eyebrow">Work</p>
+          <p className="mt-3 font-display text-xl">
             {[profile.role_title, profile.company]
               .filter(Boolean)
               .join(" at ") ||
               profile.industry ||
               "—"}
           </p>
-          {profile.industry && profile.role_title && (
-            <p className="text-xs text-ink-soft">{profile.industry}</p>
-          )}
         </div>
-        <div className="py-5 sm:pl-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
-            Interests
+        <div className="p-6">
+          <p className="eyebrow">Interests</p>
+          <p className="mt-3 font-display text-xl">
+            {profile.interests.length
+              ? profile.interests.slice(0, 4).join(" · ")
+              : "—"}
           </p>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {profile.interests.length === 0 ? (
-              <p className="text-sm text-ink-soft">—</p>
-            ) : (
-              profile.interests.slice(0, 6).map((i) => (
-                <span
-                  key={i}
-                  className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] text-ink"
-                >
-                  {i}
-                </span>
-              ))
-            )}
-          </div>
         </div>
-      </div>
-
-      {/* Home-city photo band */}
-      <div className="relative h-36 overflow-hidden rounded-3xl md:h-48">
-        <Image
-          src={cityPhoto(profile.home_city)}
-          alt={profile.home_city}
-          fill
-          className="object-cover"
-          sizes="(max-width: 1024px) 100vw, 55rem"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-yale-night/50 to-transparent" />
-        <p className="absolute bottom-3.5 left-5 font-display text-sm italic text-white/90">
-          {profile.home_city} — where it all started.
-        </p>
       </div>
 
       {/* Edit area */}
       {editing && (
-        <div className="flex flex-col gap-6">
+        <div className="mt-8 flex flex-col gap-6">
           <Card className="p-6">
             <h2 className="mb-4 font-display text-lg font-semibold">
               Profile photo
@@ -432,18 +383,18 @@ export function ProfileView({
         </div>
       )}
 
-      <section>
-        <h2 className="mb-3 font-display text-xl font-semibold">
-          Privacy &amp; consent
-        </h2>
-        <ConsentEditor consents={consents} />
+      <section className="mt-12">
+        <p className="eyebrow">Privacy &amp; consent</p>
+        <div className="mt-4">
+          <ConsentEditor consents={consents} />
+        </div>
       </section>
 
-      <form action={signOut} className="pb-2">
-        <Button type="submit" variant="ghost" className="w-full">
+      <form action={signOut} className="mt-10">
+        <button type="submit" className="text-link">
           Sign out
-        </Button>
+        </button>
       </form>
-    </div>
+    </section>
   );
 }

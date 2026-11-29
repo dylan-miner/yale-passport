@@ -4,12 +4,13 @@
 
 const CITY_PHOTOS: Record<string, string> = {
   boston: "boston",
-  "new york": "new-york",
-  nyc: "new-york",
+  "new york": "ny",
+  nyc: "ny",
   chicago: "chicago",
-  "san francisco": "san-francisco",
+  "san francisco": "bridge",
   "los angeles": "los-angeles",
   la: "los-angeles",
+  london: "london",
   seattle: "seattle",
   denver: "denver",
   "washington dc": "washington-dc",
@@ -18,13 +19,13 @@ const CITY_PHOTOS: Record<string, string> = {
   philadelphia: "philadelphia",
   atlanta: "atlanta",
   austin: "austin",
-  "new haven": "yale-campus",
+  "new haven": "yale",
 };
 
 export function cityPhoto(city: string | null | undefined): string {
   const key = (city ?? "").trim().toLowerCase();
   const slug = CITY_PHOTOS[key];
-  return `/photos/${slug ?? "yale-campus"}.jpg`;
+  return `/photos/${slug ?? "yale"}.jpg`;
 }
 
 // Events without a feed image rotate deterministically through the curated

@@ -43,7 +43,7 @@ for (const width of WIDTHS) {
     await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
     if (name === "discover") {
       // Dylan's home city is empty — QA the populated view instead.
-      await page.selectOption('select[aria-label="Choose a city"]', "Boston");
+      await page.selectOption('select[aria-label="Explore a city"]', "Boston");
       await page.waitForTimeout(300);
     }
     await page.waitForTimeout(600); // fonts/images settle

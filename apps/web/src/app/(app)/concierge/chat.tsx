@@ -8,9 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import Image from "next/image";
-import { Avatar } from "@/components/ui";
-import { cityPhoto } from "@/lib/city-photos";
+import { initials } from "@/components/ui";
 
 export type AlumRec = {
   alumni_id: string;
@@ -63,6 +61,8 @@ function dayLabel(iso: string) {
   });
 }
 
+const bg = (url: string) => ({ backgroundImage: `url('${url}')` });
+
 // Markdown-lite: **bold**, *italic*, and "- " bullets — enough for the
 // concierge's actual output without shipping a full markdown parser.
 function renderBody(text: string): ReactNode {
@@ -110,31 +110,16 @@ function renderBody(text: string): ReactNode {
   );
 }
 
-function ConciergeAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-yale font-display font-semibold text-white ${
-        size === "sm" ? "h-6 w-6 text-[11px]" : "h-8 w-8 text-sm"
-      }`}
-    >
-      Y
-    </div>
-  );
-}
-
 function TypingBubble() {
   return (
-    <div className="flex items-start gap-3">
-      <ConciergeAvatar />
-      <span className="flex gap-1 pt-2">
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-soft"
-            style={{ animationDelay: `${i * 150}ms` }}
-          />
-        ))}
-      </span>
+    <div className="card flex max-w-[85%] gap-1.5 rounded-[24px] px-5 py-4 shadow-sm">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-soft"
+          style={{ animationDelay: `${i * 150}ms` }}
+        />
+      ))}
     </div>
   );
 }
@@ -184,95 +169,70 @@ function buildRows(messages: ChatMessage[]): Row[] {
 
 // ── Rich recommendation cards (rendered from tool results in message.meta) ──
 
-function AlumniCards({
-  alumni,
+function SuggestedMatch({
+  a,
   myInterests,
   onRequest,
-  sentIds,
-  busyId,
+  sent,
+  busy,
 }: {
-  alumni: AlumRec[];
+  a: AlumRec;
   myInterests: string[];
   onRequest: (a: AlumRec) => void;
-  sentIds: Set<string>;
-  busyId: string | null;
+  sent: boolean;
+  busy: boolean;
 }) {
   const norm = (v: string) => v.trim().toLowerCase();
-  const reason = (a: AlumRec) => {
-    const shared = a.interests.filter((i) =>
-      myInterests.some((m) => norm(m) === norm(i)),
-    );
-    if (shared.length >= 2)
-      return `You both care about ${shared[0]} and ${shared[1]}.`;
-    if (shared.length === 1) return `You both care about ${shared[0]}.`;
-    const goal = a.networking_goals[0];
-    if (goal) return `${a.name.split(" ")[0]} is here for ${goal}.`;
-    return null;
-  };
+  const shared = a.interests.filter((i) =>
+    myInterests.some((m) => norm(m) === norm(i)),
+  );
+  const goal = a.networking_goals[0];
+  const why =
+    shared.length >= 2
+      ? `You both care about ${shared[0]} and ${shared[1]}.`
+      : shared.length === 1
+        ? `You both care about ${shared[0]}.`
+        : goal
+          ? `${a.name.split(" ")[0]} is here for ${goal}.`
+          : `Yale '${String(a.class_year).slice(-2)} based in ${a.city}.`;
+
   return (
-    <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {alumni.map((a) => {
-        const sent = sentIds.has(a.alumni_id);
-        return (
-          <div
-            key={a.alumni_id}
-            className="flex flex-col overflow-hidden rounded-2xl border border-line bg-white"
-          >
-            <div className="flex items-start gap-3.5 p-4">
-              {a.avatar_url ? (
-                // Signed /api/avatar route — not optimizable.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={a.avatar_url}
-                  alt={a.name}
-                  className="h-16 w-16 shrink-0 rounded-xl object-cover"
-                />
-              ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-yale font-display text-lg font-semibold text-white">
-                  {a.name
-                    .split(" ")
-                    .map((w) => w[0])
-                    .slice(0, 2)
-                    .join("")}
-                </div>
-              )}
-              <div className="min-w-0">
-                <p className="font-display text-base font-semibold leading-tight text-ink">
-                  {a.name}{" "}
-                  <span className="font-normal text-ink-soft">
-                    &rsquo;{String(a.class_year).slice(-2)}
-                  </span>
-                </p>
-                {a.work && (
-                  <p className="mt-0.5 text-xs leading-snug text-ink-soft">
-                    {a.work}
-                  </p>
-                )}
-              </div>
-            </div>
-            {reason(a) && (
-              <p className="px-4 pb-2 text-xs leading-snug text-ink">
-                {reason(a)}
-              </p>
-            )}
-            <div className="mt-auto p-4 pt-1">
-              {sent ? (
-                <p className="flex h-10 items-center justify-center rounded-xl bg-amber-50 text-xs font-semibold text-amber-800">
-                  Requested — waiting on {a.name.split(" ")[0]}
-                </p>
-              ) : (
-                <button
-                  onClick={() => onRequest(a)}
-                  disabled={busyId !== null}
-                  className="h-10 w-full rounded-xl bg-yale text-xs font-semibold text-white transition hover:bg-yale-deep disabled:opacity-40"
-                >
-                  {busyId === a.alumni_id ? "Sending…" : "Request intro"}
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
+    <div className="card overflow-hidden">
+      <div className="grid sm:grid-cols-[150px_1fr]">
+        <div
+          className="passport-portrait !h-[150px] sm:!h-full"
+          style={a.avatar_url ? bg(a.avatar_url) : undefined}
+          role="img"
+          aria-label={`Portrait of ${a.name}`}
+        >
+          {!a.avatar_url && (
+            <span className="passport-initials">{initials(a.name)}</span>
+          )}
+        </div>
+        <div className="p-5">
+          <p className="eyebrow">Suggested match</p>
+          <h3 className="mt-2 font-display text-2xl">
+            {a.name} &rsquo;{String(a.class_year).slice(-2)}
+          </h3>
+          <p className="mt-1 text-sm text-[#587088]">
+            {[a.work, a.city].filter(Boolean).join(" · ")}
+          </p>
+          <p className="mt-3 text-sm leading-6">{why}</p>
+          {sent ? (
+            <p className="mt-4 text-sm font-semibold text-[#17613b]">
+              Request sent — waiting on {a.name.split(" ")[0]}
+            </p>
+          ) : (
+            <button
+              onClick={() => onRequest(a)}
+              disabled={busy}
+              className="mt-4 rounded-full bg-[#073b70] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
+            >
+              {busy ? "Sending…" : "Request a private introduction"}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -296,34 +256,28 @@ function EventCards({ events }: { events: EventRec[] }) {
         const inner = (
           <>
             {e.image_url && (
-              <div className="relative h-24 w-32 shrink-0 overflow-hidden">
-                <Image
-                  src={e.image_url}
-                  alt=""
-                  fill
-                  className="object-cover"
-                  sizes="128px"
-                />
-              </div>
+              <div
+                className="w-32 shrink-0 bg-cover bg-center"
+                style={bg(e.image_url)}
+                role="img"
+                aria-label=""
+              />
             )}
             <div className="min-w-0 flex-1 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gold">
-                {e.source}
-              </p>
+              <p className="eyebrow !text-[10px]">{e.source}</p>
               <p className="mt-1 font-display text-base font-semibold leading-snug text-ink">
                 {e.title}
               </p>
               <p className="mt-1 text-xs text-ink-soft">{meta}</p>
             </div>
             {e.register_url && (
-              <span className="m-4 flex h-10 shrink-0 items-center self-center rounded-xl border border-gold/50 px-4 text-xs font-semibold text-gold transition group-hover:bg-gold group-hover:text-white">
+              <span className="m-4 flex shrink-0 items-center self-center rounded-full border border-[#aa7927] bg-[#faf5eb] px-4 py-2 text-xs font-semibold text-[#17314b]">
                 Register →
               </span>
             )}
           </>
         );
-        const cls =
-          "group flex overflow-hidden rounded-2xl border border-line bg-white transition hover:border-yale/30";
+        const cls = "card flex overflow-hidden";
         return e.register_url ? (
           <a key={i} href={e.register_url} target="_blank" rel="noreferrer" className={cls}>
             {inner}
@@ -341,7 +295,7 @@ function EventCards({ events }: { events: EventRec[] }) {
 export function ConciergeChat({
   initialMessages,
   city,
-  userAvatar,
+  userAvatar: _userAvatar,
   context,
 }: {
   initialMessages: ChatMessage[];
@@ -447,154 +401,128 @@ export function ConciergeChat({
     void send(input);
   }
 
-  const suggestions =
-    messages.length <= 1
-      ? [
-          `Find Yale alumni in ${city}`,
-          `What events are coming up in ${city}?`,
-          "What's on my profile?",
-        ]
-      : [];
+  const suggestions = [
+    "Who should I meet?",
+    `Find an event in ${city}`,
+    "Help me reconnect",
+  ];
 
-  const tripDates = context.trip
-    ? `${new Date(context.trip.since).toLocaleDateString([], { month: "short", day: "numeric" })}${
-        context.trip.endsOn
-          ? ` – ${new Date(`${context.trip.endsOn}T12:00:00`).toLocaleDateString([], { month: "short", day: "numeric" })}`
-          : ""
-      }`
+  const tripEnd = context.trip?.endsOn
+    ? new Date(`${context.trip.endsOn}T12:00:00`).toLocaleDateString([], {
+        month: "short",
+        day: "numeric",
+      })
     : null;
 
+  // Context line — real interests, honestly framed.
+  const contextLine =
+    context.interests.length > 0
+      ? `Exploring ${context.interests
+          .slice(0, 3)
+          .join(", ")
+          .replace(/, ([^,]*)$/, ", and $1")}${
+          context.industry ? ` — ${context.industry.toLowerCase()}` : ""
+        }.`
+      : "Exploring the alumni network and what the city has to offer.";
+
   return (
-    <div className="lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-12">
-      {/* Location context panel — photography-led, desktop only */}
-      <aside className="hidden lg:block">
-        <div className="relative h-[36rem] overflow-hidden rounded-3xl">
-          <Image
-            src={cityPhoto(city)}
-            alt={city}
-            fill
-            className="object-cover"
-            sizes="19rem"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-yale-night/85 via-yale-night/25 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-6 text-white">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
-              {context.visiting ? "Visiting soon" : "Home base"}
-            </p>
-            <p className="font-display text-3xl font-semibold leading-tight">
-              {city}
-            </p>
-            {tripDates && <p className="text-sm text-white/85">{tripDates}</p>}
-            <div className="mt-1 flex flex-col gap-1.5 border-t border-white/20 pt-3 text-sm text-white/85">
-              <p>{context.alumniCount} alumni in the directory</p>
-              <p>{context.eventCount} upcoming events</p>
-            </div>
-          </div>
-        </div>
-        <p className="mt-4 px-1 text-xs text-ink-soft">
-          {context.visiting
-            ? `Home base: ${context.homeCity}`
-            : `Home base — ${context.homeCity}`}
+    <section className="mx-auto grid min-h-[calc(100vh-74px)] max-w-[1440px] lg:grid-cols-[360px_1fr]">
+      {/* Location context panel — desktop only */}
+      <aside className="hidden border-r border-[#153b5f]/10 bg-[#0a3157] p-9 text-white lg:flex lg:flex-col">
+        <div
+          className="mb-6 h-40 rounded-xl bg-cover bg-center"
+          style={bg("/photos/yale.jpg")}
+          role="img"
+          aria-label="Yale Old Campus and Harkness Tower"
+        />
+        <p className="eyebrow !text-[#e4bd5e]">Your context</p>
+        <h1 className="mt-5 font-display text-4xl leading-tight">
+          {city}
+          {tripEnd && (
+            <>
+              ,<br />
+              through {tripEnd}
+            </>
+          )}
+        </h1>
+        <p className="mt-5 leading-7 text-white/70">{contextLine}</p>
+        <p className="mt-3 text-sm leading-6 text-white/50">
+          {context.alumniCount} alumni in the directory ·{" "}
+          {context.eventCount} upcoming events
         </p>
+        <div className="mt-auto rounded-3xl bg-white/10 p-6">
+          <p className="text-sm text-white/60">Private by design</p>
+          <p className="mt-2 text-sm leading-6">
+            Passport asks each person before revealing contact information.
+          </p>
+        </div>
       </aside>
 
-      {/* Open conversational workspace */}
-      <div className="flex h-[calc(100dvh-12.5rem)] min-h-[30rem] flex-col md:h-[calc(100dvh-9rem)]">
-        <header className="border-b border-line-soft pb-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
-            ✦ Concierge
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-            How can I help you feel at home?
-          </h1>
-        </header>
+      <div className="flex min-h-[calc(100vh-74px)] flex-col">
+        <div className="border-b border-[#153b5f]/10 px-5 py-7 lg:px-12">
+          <p className="eyebrow">Concierge</p>
+          <h2 className="mt-2 font-display text-4xl lg:text-5xl">
+            Ask the Concierge
+          </h2>
+        </div>
 
-        {/* Thread — unboxed, editorial */}
-        <div className="flex-1 overflow-y-auto py-6 pr-1">
-          {messages.length <= 1 && !pending && (
-            <div className="mb-8 max-w-md">
-              <p className="font-display text-lg italic text-ink">
-                Say hi — or try one of these.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {suggestions.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => void send(s)}
-                    className="rounded-full border border-line bg-white px-4 py-2 text-sm text-ink transition hover:border-yale hover:text-yale"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        <div className="flex-1 overflow-y-auto px-5 py-7 lg:px-12">
+          <div className="mx-auto max-w-3xl space-y-5">
             {rows.map((row) =>
               row.kind === "sep" ? (
-                <div key={row.key} className="flex items-center gap-3">
-                  <div className="h-px flex-1 bg-line-soft" />
+                <div key={row.key} className="flex items-center gap-3 !my-7">
+                  <div className="h-px flex-1 bg-line" />
                   <span className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
                     {row.label}
                   </span>
-                  <div className="h-px flex-1 bg-line-soft" />
+                  <div className="h-px flex-1 bg-line" />
                 </div>
               ) : row.sender === "user" ? (
-                <div
-                  key={row.key}
-                  className="flex items-start justify-end gap-2.5"
-                >
-                  <div className="flex max-w-[85%] flex-col items-end gap-2 md:max-w-[70%]">
-                    {row.items.map((m, i) => (
-                      <div key={m.id}>
-                        <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-yale/8 px-4 py-3 text-[15px] leading-relaxed text-ink">
-                          {renderBody(m.body)}
-                        </div>
-                        {i === row.items.length - 1 && (
-                          <p className="mt-1 text-right text-[11px] text-ink-soft">
-                            {formatTime(m.at)}
-                          </p>
-                        )}
+                <div key={row.key} className="flex flex-col items-end gap-2">
+                  {row.items.map((m, i) => (
+                    <div
+                      key={m.id}
+                      className="flex max-w-[85%] flex-col items-end"
+                    >
+                      <div className="rounded-[24px] bg-[#073b70] px-5 py-4 text-[15px] leading-7 text-white shadow-sm">
+                        {renderBody(m.body)}
                       </div>
-                    ))}
-                  </div>
-                  <Avatar
-                    name={userAvatar.name}
-                    src={userAvatar.url}
-                    size="sm"
-                  />
+                      {i === row.items.length - 1 && (
+                        <p className="mt-1 text-[11px] text-ink-soft">
+                          {formatTime(m.at)}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               ) : (
-                <div key={row.key} className="flex items-start gap-3">
-                  <ConciergeAvatar />
-                  <div className="flex min-w-0 max-w-full flex-1 flex-col gap-2 md:max-w-[92%]">
-                    {row.items.map((m, i) => (
-                      <div key={m.id}>
-                        <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink">
-                          {renderBody(m.body)}
-                        </div>
-                        {m.meta?.alumni?.length ? (
-                          <AlumniCards
-                            alumni={m.meta.alumni}
-                            myInterests={context.interests}
-                            onRequest={(a) => void requestIntro(a)}
-                            sentIds={introSent}
-                            busyId={introBusy}
-                          />
-                        ) : null}
-                        {m.meta?.events?.length ? (
-                          <EventCards events={m.meta.events} />
-                        ) : null}
-                        {i === row.items.length - 1 && (
-                          <p className="mt-1.5 text-[11px] text-ink-soft">
-                            {formatTime(m.at)}
-                          </p>
-                        )}
+                <div key={row.key} className="flex flex-col gap-3">
+                  {row.items.map((m, i) => (
+                    <div key={m.id}>
+                      <div className="card max-w-[85%] rounded-[24px] px-5 py-4 text-[15px] leading-7 shadow-sm">
+                        {renderBody(m.body)}
                       </div>
-                    ))}
-                  </div>
+                      {m.meta?.alumni?.map((a) => (
+                        <div key={a.alumni_id} className="mt-3">
+                          <SuggestedMatch
+                            a={a}
+                            myInterests={context.interests}
+                            onRequest={(r) => void requestIntro(r)}
+                            sent={introSent.has(a.alumni_id)}
+                            busy={introBusy === a.alumni_id}
+                          />
+                        </div>
+                      ))}
+                      {m.meta?.events?.length ? (
+                        <EventCards events={m.meta.events} />
+                      ) : null}
+                      {i === row.items.length - 1 && (
+                        <p className="mt-1.5 text-[11px] text-ink-soft">
+                          {formatTime(m.at)}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               ),
             )}
@@ -603,48 +531,57 @@ export function ConciergeChat({
           </div>
         </div>
 
-        {error && (
-          <div className="mb-3 flex items-center justify-between rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-800">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              className="ml-3 font-medium underline"
+        <div className="sticky bottom-0 bg-[#f7f3eb]/95 px-5 pb-24 pt-4 backdrop-blur md:pb-6 lg:px-12">
+          <div className="mx-auto max-w-3xl">
+            {error && (
+              <div className="mb-3 flex items-center justify-between rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-800">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={() => setError(null)}
+                  className="ml-3 font-medium underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {suggestions.length > 0 && (
+              <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto">
+                {suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => void send(s)}
+                    className="whitespace-nowrap rounded-full border border-[#173b5d]/20 bg-white px-4 py-2 text-xs font-semibold"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form
+              onSubmit={onSubmit}
+              className="flex rounded-full border border-[#173b5d]/15 bg-white p-2 shadow-xl"
             >
-              Dismiss
-            </button>
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about people, gatherings, or your trip…"
+                maxLength={2000}
+                className="min-w-0 flex-1 bg-transparent px-4 outline-none"
+                aria-label="Message the concierge"
+              />
+              <button
+                type="submit"
+                disabled={pending || !input.trim()}
+                className="rounded-full bg-[#073b70] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                Send
+              </button>
+            </form>
           </div>
-        )}
-
-        {/* Composer — spacious, anchored to the bottom */}
-        <form
-          onSubmit={onSubmit}
-          className="flex items-center gap-3 rounded-full border border-line bg-white py-2 pl-6 pr-2 shadow-[0_2px_12px_rgba(21,34,56,0.07)]"
-        >
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about alumni, events, or your trip…"
-            maxLength={2000}
-            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-soft/70"
-            aria-label="Message the concierge"
-          />
-          <button
-            type="submit"
-            disabled={pending || !input.trim()}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-yale text-white transition hover:bg-yale-deep disabled:opacity-40"
-            aria-label="Send message"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              className="h-4 w-4 -translate-x-px translate-y-px rotate-45"
-            >
-              <path d="M10.894 2.553a1 1 0 0 0-1.788 0l-7 14a1 1 0 0 0 1.169 1.409l5-1.429A1 1 0 0 0 9 15.571V11a1 1 0 1 1 2 0v4.571a1 1 0 0 0 .725.962l5 1.428a1 1 0 0 0 1.17-1.408l-7-14Z" />
-            </svg>
-          </button>
-        </form>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -63,23 +63,22 @@ export default function DiscoverPage() {
   return (
     <Suspense
       fallback={
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10">
-          <div className="flex flex-col gap-10">
-            <div className="h-52 animate-pulse rounded-3xl bg-yale-night/80 md:h-80" />
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-44 animate-pulse rounded-2xl border border-line-soft bg-white"
-                />
-              ))}
+        <>
+          <div className="h-56 animate-pulse bg-[#1a3044]" />
+          <div className="passport-wrap passport-body">
+            <div className="passport-grid">
+              <div className="passport-people">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="passport-card h-64 animate-pulse"
+                  />
+                ))}
+              </div>
+              <div className="passport-concierge hidden animate-pulse lg:block" />
             </div>
           </div>
-          <div className="mt-10 flex flex-col gap-4 lg:mt-0">
-            <div className="h-40 animate-pulse rounded-2xl border border-line-soft bg-white" />
-            <div className="h-32 animate-pulse rounded-2xl border border-line-soft bg-white" />
-          </div>
-        </div>
+        </>
       }
     >
       <DiscoverData />
