@@ -23,7 +23,18 @@ async function ConnectData() {
     }),
   );
 
-  return <ConnectView initialMatches={withContact} profileId={profile.id} />;
+  return (
+    <ConnectView
+      initialMatches={withContact}
+      profileId={profile.id}
+      me={{
+        name: profile.full_name,
+        avatarUrl: profile.avatar_path
+          ? `/api/avatar/${profile.id}`
+          : null,
+      }}
+    />
+  );
 }
 
 export default function ConnectPage() {

@@ -5,15 +5,18 @@ const cx = (...parts: Array<string | false | undefined>) =>
 
 export function Button({
   variant = "primary",
+  size = "md",
   className,
   ...props
 }: ComponentProps<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "affirm";
+  size?: "sm" | "md";
 }) {
   return (
     <button
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none",
+        size === "sm" ? "px-3.5 py-1.5 text-xs" : "px-4 py-2.5 text-sm",
         variant === "primary" && "bg-yale text-white hover:bg-yale-deep",
         variant === "affirm" && "bg-affirm text-white hover:bg-affirm/90",
         variant === "secondary" &&
@@ -167,13 +170,14 @@ export function Avatar({
   name: string;
   // Point at /api/avatar/<profile_id> — signs + redirects server-side.
   src?: string | null;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }) {
   const dims = cx(
     size === "sm" && "h-8 w-8 text-xs",
     size === "md" && "h-10 w-10 text-sm",
     size === "lg" && "h-14 w-14 text-lg",
+    size === "xl" && "h-16 w-16 text-xl",
   );
   if (src) {
     return (
@@ -201,9 +205,51 @@ export function Avatar({
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
       {children}
     </p>
+  );
+}
+
+// Editorial section header — serif title + hairline, optional trailing link.
+export function SectionHead({
+  title,
+  link,
+}: {
+  title: ReactNode;
+  link?: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-line-soft pb-3">
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
+        {title}
+      </h2>
+      {link && <div className="shrink-0 text-sm font-medium text-yale">{link}</div>}
+    </div>
+  );
+}
+
+// Small status/label pill (YAA, Club, Requested, Connected…)
+export function Badge({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "yale" | "gold" | "affirm" | "warn";
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+        tone === "neutral" && "bg-ink/5 text-ink-soft",
+        tone === "yale" && "bg-yale/10 text-yale",
+        tone === "gold" && "bg-gold-soft text-gold",
+        tone === "affirm" && "bg-affirm-soft text-affirm",
+        tone === "warn" && "bg-amber-100 text-amber-800",
+      )}
+    >
+      {children}
+    </span>
   );
 }
 

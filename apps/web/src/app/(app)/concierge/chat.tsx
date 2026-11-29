@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { Avatar } from "@/components/ui";
 
 export type ChatMessage = {
@@ -160,11 +161,19 @@ export function ConciergeChat({
   firstName,
   city,
   userAvatar,
+  context,
 }: {
   initialMessages: ChatMessage[];
   firstName: string;
   city: string;
   userAvatar: { name: string; url: string | null };
+  context: {
+    homeCity: string;
+    industry: string | null;
+    company: string | null;
+    interests: string[];
+    goals: string[];
+  };
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
@@ -234,7 +243,18 @@ export function ConciergeChat({
         ]
       : [];
 
+  const railPrompts = [
+    `Find Yale alumni in ${city}`,
+    `What events are coming up in ${city}?`,
+    context.industry ? `Who's working in ${context.industry} nearby?` : null,
+    context.goals[0] ? `Help me with: ${context.goals[0].toLowerCase()}` : null,
+    "Who should I meet before my next trip?",
+  ].filter((p): p is string => p !== null);
+
+  const visiting = context.homeCity !== city;
+
   return (
+    <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-8">
     <div className="flex h-[calc(100dvh-12rem)] flex-col overflow-hidden rounded-2xl border border-line-soft bg-white shadow-[0_1px_2px_rgba(21,34,56,0.05)] md:h-[calc(100dvh-8.5rem)]">
       {/* Slim navy chat header — the concierge is a presence, not a page */}
       <header className="flex items-center gap-3 bg-yale px-4 py-3 text-white">
@@ -377,6 +397,80 @@ export function ConciergeChat({
           </svg>
         </button>
       </form>
+    </div>
+
+      {/* Context rail — desktop only; mobile stays a pure chat */}
+      <aside className="hidden flex-col gap-4 lg:flex">
+        <div className="rounded-3xl border border-line bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            Your context
+          </p>
+          <p className="mt-2.5 font-display text-lg font-semibold leading-tight text-ink">
+            {visiting ? `Visiting ${city}` : `In ${city}`}
+          </p>
+          <p className="mt-1 text-xs text-ink-soft">
+            {visiting ? `Home base: ${context.homeCity}` : "Home base"}
+          </p>
+          {(context.industry || context.company) && (
+            <p className="mt-3 border-t border-line-soft pt-3 text-sm text-ink">
+              {[context.industry, context.company]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          {context.interests.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {context.interests.slice(0, 4).map((i) => (
+                <span
+                  key={i}
+                  className="rounded-full bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft"
+                >
+                  {i}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-3xl border border-line bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            Try asking
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            {railPrompts.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => void send(p)}
+                disabled={pending}
+                className="rounded-2xl border border-line bg-paper px-3.5 py-2.5 text-left text-sm text-ink transition hover:border-yale hover:text-yale disabled:opacity-40"
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-line bg-white p-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+            Jump to
+          </p>
+          <div className="mt-3 flex flex-col gap-1 text-sm">
+            <Link
+              href="/discover"
+              className="rounded-lg px-2 py-1.5 font-medium text-ink transition hover:bg-paper hover:text-yale"
+            >
+              Discover {city} →
+            </Link>
+            <Link
+              href="/connect"
+              className="rounded-lg px-2 py-1.5 font-medium text-ink transition hover:bg-paper hover:text-yale"
+            >
+              Your introductions →
+            </Link>
+          </div>
+        </div>
+      </aside>
     </div>
   );
 }

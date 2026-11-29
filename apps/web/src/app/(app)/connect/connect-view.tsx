@@ -77,9 +77,11 @@ function PersonRow({ m, large }: { m: Match; large?: boolean }) {
 export function ConnectView({
   initialMatches,
   profileId,
+  me,
 }: {
   initialMatches: Match[];
   profileId: string;
+  me: { name: string; avatarUrl: string | null };
 }) {
   const [matches, setMatches] = useState(initialMatches);
   const [busy, setBusy] = useState<string | null>(null);
@@ -152,15 +154,15 @@ export function ConnectView({
   );
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
           Connect
         </p>
-        <h1 className="mt-1 font-display text-3xl font-semibold">
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight md:text-4xl">
           Introductions
         </h1>
-        <p className="mt-1 text-sm text-ink-soft">
+        <p className="mt-1.5 text-sm text-ink-soft">
           Double opt-in — contact details unlock only when both of you say yes.
         </p>
       </div>
@@ -174,9 +176,11 @@ export function ConnectView({
         />
       )}
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10">
+        <div className="flex flex-col gap-8">
       {incoming.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
             Wants to meet you
           </h2>
           {incoming.map((m) => (
@@ -235,7 +239,7 @@ export function ConnectView({
 
       {outgoing.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink">
             Waiting on them
           </h2>
           {outgoing.map((m) => (
@@ -289,7 +293,52 @@ export function ConnectView({
               className="overflow-hidden rounded-3xl border border-gold/30 bg-letter"
             >
               <div className="flex items-start justify-between gap-3 p-6 pb-0">
-                <PersonRow m={m} large />
+                <div className="flex items-start gap-3">
+                  <div className="relative">
+                    <Avatar
+                      name={m.counterpart.full_name}
+                      src={m.counterpart.avatar_url}
+                      size="lg"
+                    />
+                    <Avatar
+                      name={me.name}
+                      src={me.avatarUrl}
+                      size="sm"
+                      className="absolute -bottom-1 -right-1 ring-2 ring-letter"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate font-display text-lg font-medium text-ink">
+                        You & {m.counterpart.full_name}{" "}
+                        <span className="text-ink-soft">
+                          &lsquo;{String(m.counterpart.grad_year).slice(-2)}
+                        </span>
+                      </p>
+                      {m.counterpart.is_synthetic && (
+                        <span className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+                          demo alum
+                        </span>
+                      )}
+                    </div>
+                    {(() => {
+                      const c = m.counterpart;
+                      const work =
+                        [c.role_title, c.company].filter(Boolean).join(" at ") ||
+                        c.industry;
+                      return (
+                        <>
+                          {work && (
+                            <p className="truncate text-sm text-ink">{work}</p>
+                          )}
+                          <p className="text-xs text-ink-soft">
+                            {c.current_city}
+                          </p>
+                        </>
+                      );
+                    })()}
+                  </div>
+                </div>
                 <StatusChip status={m.status} />
               </div>
               {m.intro && (
@@ -442,9 +491,24 @@ export function ConnectView({
         </section>
       )}
 
+        </div>
+
+        {/* Right rail — history + how it works */}
+        <aside className="mt-10 flex flex-col gap-4 lg:mt-0">
+          <div className="rounded-3xl border border-line bg-white p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+              How it works
+            </p>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink">
+              Introductions are double opt-in — nothing is shared until you
+              both say yes. Opt into email and the concierge sends a joint
+              intro, then helps coordinate in-thread.
+            </p>
+          </div>
+
       {closed.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
             Earlier
           </h2>
           {closed.map((m) => (
@@ -464,6 +528,8 @@ export function ConnectView({
           ))}
         </section>
       )}
+        </aside>
+      </div>
     </div>
   );
 }

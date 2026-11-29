@@ -38,7 +38,14 @@ async function DiscoverData() {
   const ctx = await getTravelContext(profile);
 
   const data: DiscoverData = {
-    me: { id: profile.id, city: profile.current_city },
+    me: {
+      id: profile.id,
+      city: profile.current_city,
+      home_city: profile.home_city,
+      industry: profile.industry,
+      interests: profile.interests,
+      networking_goals: profile.networking_goals,
+    },
     activeTrip: ctx.activeTrip,
     alumni: (alumni.data ?? []).map((a) => ({
       ...a,
@@ -56,23 +63,21 @@ export default function DiscoverPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-col gap-6">
-          <div className="h-40 animate-pulse rounded-3xl bg-yale-night/80 md:h-48" />
-          <div className="flex gap-2">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-8 w-20 animate-pulse rounded-full bg-line-soft"
-              />
-            ))}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-10">
+          <div className="flex flex-col gap-10">
+            <div className="h-52 animate-pulse rounded-3xl bg-yale-night/80 md:h-80" />
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {[1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="h-44 animate-pulse rounded-2xl border border-line-soft bg-white"
+                />
+              ))}
+            </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-28 animate-pulse rounded-2xl border border-line-soft bg-white"
-              />
-            ))}
+          <div className="mt-10 flex flex-col gap-4 lg:mt-0">
+            <div className="h-40 animate-pulse rounded-2xl border border-line-soft bg-white" />
+            <div className="h-32 animate-pulse rounded-2xl border border-line-soft bg-white" />
           </div>
         </div>
       }

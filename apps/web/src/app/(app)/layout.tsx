@@ -16,7 +16,21 @@ async function NavWithBadge() {
   await connection();
   const profile = await getSessionProfile();
   const unread = profile ? await getUnreadCount(profile.id) : 0;
-  return <AppNav unreadCount={unread} />;
+  return (
+    <AppNav
+      unreadCount={unread}
+      user={
+        profile
+          ? {
+              name: profile.full_name,
+              avatarUrl: profile.avatar_path
+                ? `/api/avatar/${profile.id}`
+                : null,
+            }
+          : undefined
+      }
+    />
+  );
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -25,7 +39,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={<AppNav />}>
         <NavWithBadge />
       </Suspense>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 pt-6 md:pb-10 md:pt-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-8">
         <Suspense fallback={null}>
           <AuthGate>
             <LocationPrompt />

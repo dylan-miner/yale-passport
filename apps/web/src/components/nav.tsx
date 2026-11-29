@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Wordmark } from "@/components/ui";
+import { Avatar, Wordmark } from "@/components/ui";
 
 const tabs = [
   {
@@ -77,7 +77,15 @@ function BellLink({ active, unread }: { active: boolean; unread: number }) {
   );
 }
 
-export function AppNav({ unreadCount = 0 }: { unreadCount?: number }) {
+export type NavUser = { name: string; avatarUrl: string | null };
+
+export function AppNav({
+  unreadCount = 0,
+  user,
+}: {
+  unreadCount?: number;
+  user?: NavUser;
+}) {
   const pathname = usePathname();
   const isActive = (href: string) => pathname.startsWith(href);
 
@@ -85,38 +93,67 @@ export function AppNav({ unreadCount = 0 }: { unreadCount?: number }) {
     <>
       {/* desktop top bar */}
       <header className="sticky top-0 z-20 hidden border-b border-line-soft bg-paper/85 backdrop-blur-md md:block">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-8">
           <Link href="/discover">
             <Wordmark />
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="flex h-16 items-center gap-7">
             {tabs.map((t) => (
               <Link
                 key={t.href}
                 href={t.href}
                 className={cx(
-                  "flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  "relative flex h-16 items-center text-sm transition-colors",
                   isActive(t.href)
-                    ? "bg-yale text-white"
-                    : "text-ink-soft hover:bg-yale/5 hover:text-yale",
+                    ? "font-semibold text-yale"
+                    : "text-ink-soft hover:text-yale",
                 )}
               >
-                {t.icon}
                 {t.label}
+                {t.href === "/connect" && unreadCount > 0 && (
+                  <span className="ml-1 h-1.5 w-1.5 rounded-full bg-gold" />
+                )}
+                {isActive(t.href) && (
+                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-yale" />
+                )}
               </Link>
             ))}
-            <BellLink active={isActive("/notifications")} unread={unreadCount} />
+            <div className="flex items-center gap-1.5">
+              <BellLink
+                active={isActive("/notifications")}
+                unread={unreadCount}
+              />
+              {user && (
+                <Link
+                  href="/profile"
+                  aria-label="Your profile"
+                  className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-1.5 transition hover:bg-yale/5"
+                >
+                  <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5 text-ink-soft">
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </Link>
+              )}
+            </div>
           </nav>
         </div>
       </header>
 
       {/* mobile top bar — brand only; navigation lives in the tab bar */}
       <header className="sticky top-0 z-20 border-b border-line-soft bg-paper/85 backdrop-blur-md md:hidden">
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Link href="/discover" aria-label="Passport home">
             <Wordmark />
           </Link>
-          <BellLink active={isActive("/notifications")} unread={unreadCount} />
+          <div className="flex items-center">
+            <BellLink active={isActive("/notifications")} unread={unreadCount} />
+            {user && (
+              <Link href="/profile" aria-label="Your profile">
+                <Avatar name={user.name} src={user.avatarUrl} size="sm" />
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 

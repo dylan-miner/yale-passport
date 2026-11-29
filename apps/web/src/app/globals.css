@@ -25,3 +25,22 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+@layer utilities {
+  /* Horizontal discovery rails — scroll without a visible scrollbar */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Soft fade on the right edge of overflowing rails */
+  .fade-r {
+    mask-image: linear-gradient(to right, black 88%, transparent 100%);
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-yale) 18%, transparent);
+}

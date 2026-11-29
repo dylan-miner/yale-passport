@@ -16,7 +16,8 @@
     "match:smoke": "tsx scripts/match-smoke.ts",
     "intro:smoke": "tsx scripts/intro-smoke.ts",
     "location:smoke": "tsx scripts/location-smoke.ts",
-    "events:sync": "tsx --env-file=.env.local scripts/sync-yaa-events.ts"
+    "events:sync": "tsx --env-file=.env.local scripts/sync-yaa-events.ts",
+    "headshots": "node --env-file=.env.local scripts/generate-headshots.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.122",
@@ -39,6 +40,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright": "^1.65.1",
     "postgres": "^4.1.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",

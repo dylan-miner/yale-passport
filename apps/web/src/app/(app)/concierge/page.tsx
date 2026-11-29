@@ -29,6 +29,13 @@ async function ConciergeThread() {
         name: profile.full_name,
         url: profile.avatar_path ? `/api/avatar/${profile.id}` : null,
       }}
+      context={{
+        homeCity: profile.home_city,
+        industry: profile.industry,
+        company: profile.company,
+        interests: profile.interests ?? [],
+        goals: profile.networking_goals ?? [],
+      }}
     />
   );
 }
