@@ -149,9 +149,6 @@ select:focus-visible,
   background: linear-gradient(130deg, #6a777e, #163852);
   font: 600 2rem Georgia, serif;
 }
-.passport-subnav + .passport-body .passport-people:has(> :only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
 @media (max-width: 767px) {
   .passport-subnav nav {
     gap: 0;
