@@ -176,7 +176,11 @@ export async function requestIntro(args: {
     ok: true,
     match: match as Match,
     counterpartName: cp.full_name,
-    message: `Intro request sent to ${cpFirst}. It's double opt-in — I'll let you know the moment they respond.`,
+    message: `Intro request sent to ${cpFirst}. It's double opt-in — I'll let you know the moment they respond.${
+      args.emailConsent
+        ? " If they opt in too, I'll email you both the intro — replies addressed to me are read by the concierge."
+        : ""
+    }`,
   };
 }
 
