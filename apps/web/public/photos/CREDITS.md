@@ -13,4 +13,5 @@ All images are free-license from Wikimedia Commons, resized to ≤1600px.
 | los-angeles.jpg | Downtown Los Angeles skyline | Wikimedia Commons |
 | seattle.jpg | Seattle skyline | Wikimedia Commons |
 | denver.jpg | Denver skyline | Wikimedia Commons |
-| washington-dc.jpg | Washington DC | Wikimedia Commons |
+| washington-dc.jpg | National Mall & Potomac from Arlington, Washington DC | Wikimedia Commons — "Washington DC Panorama" by Jarek Tuszyński, CC BY-SA 4.0 |
+| ny.jpg | Midtown Manhattan at dusk, Empire State Building | Wikimedia Commons — "View of Empire State Building from Rockefeller Center" by Dllu, CC BY-SA 4.0 |

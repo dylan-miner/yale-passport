@@ -7,7 +7,7 @@ const CITY_PHOTOS: Record<string, string> = {
   "new york": "ny",
   nyc: "ny",
   chicago: "chicago",
-  "san francisco": "bridge",
+  "san francisco": "san-francisco",
   "los angeles": "los-angeles",
   la: "los-angeles",
   london: "london",
