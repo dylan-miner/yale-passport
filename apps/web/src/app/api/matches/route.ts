@@ -6,6 +6,9 @@ import { getMatchesForProfile, requestIntro } from "@/lib/matching";
 
 const postSchema = z.object({
   alumni_id: z.string().uuid(),
+  // Per-match email consent, granted at request time. Only an explicit true
+  // counts — the email intro sends only if both sides grant.
+  email_consent: z.boolean().optional(),
 });
 
 export async function GET() {
@@ -57,6 +60,7 @@ export async function POST(request: Request) {
     initiator: profile,
     alumniId: parsed.data.alumni_id,
     channel: "app",
+    emailConsent: parsed.data.email_consent === true,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 409 });
 }

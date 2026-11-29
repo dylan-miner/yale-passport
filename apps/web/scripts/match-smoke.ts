@@ -130,10 +130,12 @@ async function main() {
   );
 
   // --- accept path → mutual ---
-  r = await post("/api/matches", { alumni_id: cp.id });
+  // Email consent granted on both sides so contact release includes email
+  // (get_match_contact gates personal_email on dual consent since M7).
+  r = await post("/api/matches", { alumni_id: cp.id, email_consent: true });
   const mutualId = r.data.match?.id as string;
   if (mutualId) createdMatchIds.push(mutualId);
-  r = await post(`/api/matches/${mutualId}/simulate`, { decision: "accept" });
+  r = await post(`/api/matches/${mutualId}/simulate`, { decision: "accept", email_consent: true });
   check("simulated accept → mutual", r.data.status === "mutual" && r.data.mutual === true);
 
   const { data: mutual } = await admin

@@ -260,12 +260,19 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
         "Propose an introduction to an alumni from search_alumni results (pass their alumni_id). Creates a double opt-in request: the introduction only proceeds if the counterpart also accepts. Only call when the user explicitly asked for an introduction to that person.",
       inputSchema: z.object({
         alumni_id: z.string().describe("alumni_id from a search_alumni result"),
+        share_email: z
+          .boolean()
+          .optional()
+          .describe(
+            "true only if the user explicitly agreed to share their email for a concierge-sent intro email",
+          ),
       }),
-      execute: async ({ alumni_id }) => {
+      execute: async ({ alumni_id, share_email }) => {
         const result = await requestIntro({
           initiator: profile,
           alumniId: alumni_id,
           channel,
+          emailConsent: share_email === true,
         });
         if (!result.ok) return result;
         return {

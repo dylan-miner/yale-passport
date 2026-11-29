@@ -29,8 +29,8 @@ const supabase = createClient(url, secret, {
 const DEMO_EMAIL = "demo@passport.yale";
 const DEMO_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "yale-passport-demo";
 const FULL_CONSENT = {
-  sms_opt_in: true,
   location_detection: true,
+  email_intros: true,
   directory_visibility: true,
   introductions: true,
   yaa_sharing: true,

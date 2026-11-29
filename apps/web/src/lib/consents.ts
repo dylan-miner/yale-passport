@@ -3,9 +3,9 @@ import type { ConsentKey } from "@/lib/types";
 // Plain-language copy for the granular consent controls, shared by
 // onboarding and the profile privacy section.
 export const CONSENT_COPY: Record<ConsentKey, { title: string; body: string }> = {
-  sms_opt_in: {
-    title: "Text me",
-    body: "Let the Passport concierge text me about matches, events, and check-ins. This is how the product works — no app-checking required.",
+  email_intros: {
+    title: "Email introductions",
+    body: "After we both accept an intro and both opt in, the concierge emails the introduction from its own address. My email is shared only with that mutual match. The concierge reads replies addressed to it so it can help coordinate.",
   },
   location_detection: {
     title: "Notice when I'm somewhere new",

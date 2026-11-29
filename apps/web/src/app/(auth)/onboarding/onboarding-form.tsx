@@ -82,8 +82,8 @@ export function OnboardingForm({ email }: { email: string }) {
   const [interests, setInterests] = useState<Set<string>>(new Set());
   const [goals, setGoals] = useState<Set<string>>(new Set());
   const [consents, setConsents] = useState<Record<ConsentKey, boolean>>({
-    sms_opt_in: true,
     location_detection: true,
+    email_intros: true,
     directory_visibility: true,
     introductions: true,
     yaa_sharing: false,

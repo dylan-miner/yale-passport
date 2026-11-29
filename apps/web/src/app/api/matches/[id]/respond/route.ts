@@ -5,6 +5,8 @@ import { respondToMatch } from "@/lib/matching";
 
 const bodySchema = z.object({
   action: z.enum(["accept", "decline"]),
+  // Per-match email consent captured at accept time; undefined = undecided.
+  email_consent: z.boolean().optional(),
 });
 
 export async function POST(
@@ -26,6 +28,7 @@ export async function POST(
     matchId: id,
     actor: profile,
     accept: parsed.data.action === "accept",
+    emailConsent: parsed.data.email_consent,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 403 });
 }

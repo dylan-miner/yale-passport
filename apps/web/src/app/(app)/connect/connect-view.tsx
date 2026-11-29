@@ -30,6 +30,20 @@ function StatusChip({ status }: { status: Match["status"] }) {
   );
 }
 
+const INTRO_STAGES = [
+  { key: "sent", label: "Intro sent" },
+  { key: "meeting_arranged", label: "Meeting arranged" },
+  { key: "meeting_confirmed", label: "Meeting confirmed" },
+] as const;
+
+function stageIndex(status: string | undefined): number {
+  if (!status) return -1;
+  if (status === "meeting_confirmed") return 2;
+  if (status === "meeting_arranged") return 1;
+  if (status === "pending" || status === "send_failed") return -1;
+  return 0; // sent | simulated | replied
+}
+
 function PersonRow({ m, large }: { m: Match; large?: boolean }) {
   const c = m.counterpart;
   const work =
@@ -70,6 +84,7 @@ export function ConnectView({
   const [matches, setMatches] = useState(initialMatches);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [emailConsent, setEmailConsent] = useState<Record<string, boolean>>({});
 
   async function refresh() {
     const res = await fetch("/api/matches");
@@ -79,7 +94,11 @@ export function ConnectView({
     }
   }
 
-  async function call(url: string, body: Record<string, string>, key: string) {
+  async function call(
+    url: string,
+    body: Record<string, string | boolean>,
+    key: string,
+  ) {
     setBusy(key);
     setError(null);
     try {
@@ -99,9 +118,21 @@ export function ConnectView({
   }
 
   const respond = (id: string, action: "accept" | "decline") =>
-    call(`/api/matches/${id}/respond`, { action }, `respond-${id}`);
+    call(
+      `/api/matches/${id}/respond`,
+      action === "accept"
+        ? { action, email_consent: emailConsent[id] === true }
+        : { action },
+      `respond-${id}`,
+    );
   const simulate = (id: string, decision: "accept" | "decline") =>
-    call(`/api/matches/${id}/simulate`, { decision }, `sim-${id}`);
+    call(
+      `/api/matches/${id}/simulate`,
+      { decision, email_consent: decision === "accept" },
+      `sim-${id}`,
+    );
+  const confirmMet = (id: string) =>
+    call(`/api/matches/${id}/meeting-confirmed`, {}, `met-${id}`);
 
   const incoming = matches.filter(
     (m) =>
@@ -160,6 +191,25 @@ export function ConnectView({
                   {m.match_reason}
                 </p>
               )}
+              <label className="mt-4 flex items-start gap-2 text-xs leading-snug text-ink">
+                <input
+                  type="checkbox"
+                  checked={emailConsent[m.id] === true}
+                  onChange={(e) =>
+                    setEmailConsent((prev) => ({
+                      ...prev,
+                      [m.id]: e.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 accent-yale"
+                />
+                <span>
+                  Email me the introduction — if {m.counterpart.full_name.split(" ")[0]} also
+                  opts in, the concierge emails us each other&apos;s intro. My
+                  email is shared only with them, and the concierge reads
+                  replies addressed to it to help coordinate.
+                </span>
+              </label>
               <div className="mt-5 flex gap-2">
                 <button
                   onClick={() => void respond(m.id, "accept")}
@@ -240,6 +290,48 @@ export function ConnectView({
                 <PersonRow m={m} large />
                 <StatusChip status={m.status} />
               </div>
+              {m.intro && (
+                <div className="mx-6 mt-4 flex items-center gap-1.5">
+                  {INTRO_STAGES.map((s, i) => (
+                    <div key={s.key} className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                          i <= stageIndex(m.intro!.status)
+                            ? "bg-yale text-white"
+                            : "bg-ink/5 text-ink-soft"
+                        }`}
+                      >
+                        {s.label}
+                      </span>
+                      {i < INTRO_STAGES.length - 1 && (
+                        <span className="h-px w-3 bg-line" />
+                      )}
+                    </div>
+                  ))}
+                  {m.intro.status === "send_failed" && (
+                    <span className="ml-1 text-[11px] font-medium text-amber-700">
+                      email didn&apos;t send
+                    </span>
+                  )}
+                  {m.intro.status === "pending" &&
+                    (() => {
+                      const mine =
+                        profileId === m.initiator_id
+                          ? m.initiator_email_consent
+                          : m.counterpart_email_consent;
+                      const theirs =
+                        profileId === m.initiator_id
+                          ? m.counterpart_email_consent
+                          : m.initiator_email_consent;
+                      return mine === "granted" && theirs !== "granted" ? (
+                        <span className="ml-1 text-[11px] text-ink-soft">
+                          waiting for {m.counterpart.full_name.split(" ")[0]} to
+                          opt in to email
+                        </span>
+                      ) : null;
+                    })()}
+                </div>
+              )}
               {m.intro_draft && (
                 <div className="px-6 pt-5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-gold">
@@ -257,17 +349,21 @@ export function ConnectView({
                     Shared with mutual consent
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-2">
-                    {m.contact.personal_email && (
+                    {m.contact.personal_email ? (
                       <a
                         href={`mailto:${m.contact.personal_email}`}
                         className="rounded-full border border-yale/25 bg-white px-4 py-1.5 text-xs font-medium text-yale transition hover:bg-yale hover:text-white"
                       >
                         {m.contact.personal_email}
                       </a>
+                    ) : (
+                      <span className="rounded-full border border-dashed border-line px-4 py-1.5 text-xs text-ink-soft">
+                        Email not shared
+                      </span>
                     )}
                     {m.contact.phone_e164 && (
                       <a
-                        href={`sms:${m.contact.phone_e164}`}
+                        href={`tel:${m.contact.phone_e164}`}
                         className="rounded-full border border-yale/25 bg-white px-4 py-1.5 text-xs font-medium text-yale transition hover:bg-yale hover:text-white"
                       >
                         {m.contact.phone_e164}
@@ -290,6 +386,34 @@ export function ConnectView({
                   Contact details unavailable.
                 </p>
               )}
+              {m.intro &&
+                ["sent", "simulated", "replied", "meeting_arranged"].includes(
+                  m.intro.status,
+                ) &&
+                (() => {
+                  const myMet =
+                    profileId === m.initiator_id
+                      ? m.intro!.initiator_met_at
+                      : m.intro!.counterpart_met_at;
+                  return (
+                    <div className="flex items-center justify-between border-t border-gold/25 px-6 py-3">
+                      <p className="text-xs text-ink-soft">
+                        {myMet
+                          ? "You confirmed — waiting on them."
+                          : "Met up already? Close the loop."}
+                      </p>
+                      {!myMet && (
+                        <button
+                          onClick={() => void confirmMet(m.id)}
+                          disabled={busy !== null}
+                          className="rounded-full border border-yale/30 px-4 py-1.5 text-xs font-semibold text-yale transition hover:bg-yale hover:text-white disabled:opacity-40"
+                        >
+                          {busy === `met-${m.id}` ? "…" : "We've met"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
             </div>
           ))}
         </section>

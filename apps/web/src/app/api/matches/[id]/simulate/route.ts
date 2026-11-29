@@ -9,6 +9,7 @@ import { simulateCounterpartResponse } from "@/lib/matching/simulator";
 
 const bodySchema = z.object({
   decision: z.enum(["accept", "decline"]),
+  email_consent: z.boolean().optional(),
 });
 
 export async function POST(
@@ -29,6 +30,7 @@ export async function POST(
   const result = await simulateCounterpartResponse({
     matchId: id,
     decision: parsed.data.decision,
+    emailConsent: parsed.data.email_consent,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 409 });
 }

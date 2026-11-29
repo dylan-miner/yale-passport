@@ -52,7 +52,32 @@ const tabs = [
 
 const cx = (...parts: Array<string | false>) => parts.filter(Boolean).join(" ");
 
-export function AppNav() {
+function BellLink({ active, unread }: { active: boolean; unread: number }) {
+  return (
+    <Link
+      href="/notifications"
+      aria-label="Notifications"
+      className={cx(
+        "relative rounded-full p-2 transition-colors",
+        active
+          ? "bg-yale/10 text-yale"
+          : "text-ink-soft hover:bg-yale/5 hover:text-yale",
+      )}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+        <path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6" />
+        <path d="M10 19a2.2 2.2 0 0 0 4 0" />
+      </svg>
+      {unread > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-yale px-1 text-[10px] font-bold text-white">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+export function AppNav({ unreadCount = 0 }: { unreadCount?: number }) {
   const pathname = usePathname();
   const isActive = (href: string) => pathname.startsWith(href);
 
@@ -80,6 +105,7 @@ export function AppNav() {
                 {t.label}
               </Link>
             ))}
+            <BellLink active={isActive("/notifications")} unread={unreadCount} />
           </nav>
         </div>
       </header>
@@ -90,6 +116,7 @@ export function AppNav() {
           <Link href="/discover" aria-label="Passport home">
             <Wordmark />
           </Link>
+          <BellLink active={isActive("/notifications")} unread={unreadCount} />
         </div>
       </header>
 

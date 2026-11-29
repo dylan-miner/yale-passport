@@ -2,10 +2,10 @@
 // Hand-maintained until we generate types with the Supabase CLI.
 
 export const CONSENT_KEYS = [
-  "sms_opt_in",
   "location_detection",
   "directory_visibility",
   "introductions",
+  "email_intros",
   "yaa_sharing",
 ] as const;
 
@@ -58,6 +58,7 @@ export type MatchStatus =
   | "declined"
   | "expired";
 export type MatchResponse = "pending" | "accepted" | "declined";
+export type EmailConsent = "pending" | "granted" | "declined";
 
 export interface Match {
   id: string;
@@ -67,12 +68,47 @@ export interface Match {
   status: MatchStatus;
   initiator_response: MatchResponse;
   counterpart_response: MatchResponse;
+  initiator_email_consent: EmailConsent;
+  counterpart_email_consent: EmailConsent;
   match_reason: string | null;
   shared_interests: string[];
   intro_draft: string | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
+}
+
+export type IntroductionStatus =
+  | "pending"
+  | "simulated"
+  | "send_failed"
+  | "sent"
+  | "replied"
+  | "meeting_arranged"
+  | "meeting_confirmed";
+
+export interface Introduction {
+  id: string;
+  match_id: string;
+  status: IntroductionStatus;
+  provider_email_id: string | null;
+  reply_token: string;
+  initiator_met_at: string | null;
+  counterpart_met_at: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  profile_id: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string;
+  match_id: string | null;
+  read_at: string | null;
+  created_at: string;
 }
 
 export type ConversationKind = "concierge" | "match";

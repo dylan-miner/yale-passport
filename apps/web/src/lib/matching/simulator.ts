@@ -16,6 +16,7 @@ import { respondToMatch, type RespondResult } from "./index";
 export async function simulateCounterpartResponse(args: {
   matchId: string;
   decision: "accept" | "decline";
+  emailConsent?: boolean;
 }): Promise<RespondResult> {
   const supabase = createAdminClient();
   const { data: m } = await supabase
@@ -52,5 +53,6 @@ export async function simulateCounterpartResponse(args: {
     matchId: args.matchId,
     actor: cp,
     accept: args.decision === "accept",
+    emailConsent: args.emailConsent,
   });
 }

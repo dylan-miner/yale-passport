@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Passport is an SMS-first networking MVP for Yale alumni. The whole app is a single Next.js 16 project in `apps/web`, backed by Supabase (Postgres + Auth). It uses OpenAI through the Vercel AI SDK (`ai`, `@ai-sdk/openai`) for the concierge and Twilio for SMS. Twilio is optional: the concierge also works in the app. `docs/` holds product planning documents only (.docx).
+Passport is an in-app concierge networking MVP for Yale alumni. The whole app is a single Next.js 16 project in `apps/web`, backed by Supabase (Postgres + Auth). It uses OpenAI through the Vercel AI SDK (`ai`, `@ai-sdk/openai`) for the concierge and Resend for concierge-sent email introductions. All user-facing interactions happen in-app; SMS/Twilio is off the roadmap. `docs/` holds product planning documents only (.docx).
 
 Next.js 16 has breaking changes. For example, middleware is `src/proxy.ts`, which exports `proxy()`. Check `node_modules/next/dist/docs/` before using unfamiliar APIs.
 
@@ -17,7 +17,7 @@ Next.js 16 has breaking changes. For example, middleware is `src/proxy.ts`, whic
 - `npm run typecheck`, `npm run lint`, `npm run build`
 - `npm run seed`: resets the synthetic data (idempotent) and creates the demo user `demo@passport.yale`
 - `npm run verify`: RLS and seed checks against the live Supabase project
-- `npm run concierge:smoke` / `npm run match:smoke`: end-to-end HTTP tests. They need the dev server running (`APP_URL` defaults to `http://localhost:3000`) and sign in as the demo user. The concierge test spends OpenAI credits.
+- `npm run concierge:smoke` / `npm run match:smoke` / `npm run location:smoke` / `npm run intro:smoke`: end-to-end HTTP tests. They need the dev server running (`APP_URL` defaults to `http://localhost:3000`) and sign in as the demo user. The concierge test spends OpenAI credits.
 
 There is no unit test framework. The smoke scripts in `scripts/` are the tests; shared helpers live in `scripts/e2e-helpers.ts`. Env vars come from `.env.local` (see `.env.example`).
 
@@ -39,7 +39,7 @@ There is no unit test framework. The smoke scripts in `scripts/` are the tests; 
 - The routes are `/api/matches`, `/api/matches/[id]/respond`, and `/api/matches/[id]/simulate`.
 - `simulator.ts` stands in for the synthetic alumni's replies.
 - Match cards show only the same safe fields as the directory (`CounterpartCard`).
-- Messages carry a `channel` (`sms` | `app`) so the same flow can serve both SMS and the in-app UI.
+- Messages carry a `channel` (`sms` | `app`) — a schema remnant from the SMS direction; only `app` is used now.
 
 **App routes** (`src/app/`):
 - `(auth)/`: login and onboarding.

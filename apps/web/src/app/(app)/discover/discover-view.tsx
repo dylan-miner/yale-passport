@@ -54,6 +54,8 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   );
   const [reportEndsOn, setReportEndsOn] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
+  const [pendingIntro, setPendingIntro] = useState<string | null>(null);
+  const [emailConsent, setEmailConsent] = useState(false);
 
   const cities = useMemo(() => {
     const all = new Set<string>([
@@ -117,7 +119,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
       const res = await fetch("/api/matches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alumni_id: alumniId }),
+        body: JSON.stringify({ alumni_id: alumniId, email_consent: emailConsent }),
       });
       const body = (await res.json()) as { message?: string };
       if (!res.ok) {
@@ -127,6 +129,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
           ...prev,
           [alumniId]: "awaiting_counterpart",
         }));
+        setPendingIntro(null);
         setNotice(`Intro request sent to ${name.split(" ")[0]} — find it on the Connect tab.`);
       }
     } catch {
@@ -157,11 +160,14 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
     }
     return (
       <button
-        onClick={() => void requestIntro(a.id, a.full_name)}
+        onClick={() => {
+          setPendingIntro(a.id);
+          setEmailConsent(false);
+        }}
         disabled={busy !== null}
         className="rounded-full bg-yale px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-yale-deep disabled:opacity-40"
       >
-        {busy === a.id ? "…" : "Request intro"}
+        Request intro
       </button>
     );
   }
@@ -369,6 +375,40 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
                         {i}
                       </span>
                     ))}
+                  </div>
+                )}
+                {pendingIntro === a.id && (
+                  <div className="mt-3 rounded-xl border border-yale/20 bg-paper/70 p-3">
+                    <label className="flex items-start gap-2 text-xs leading-snug text-ink">
+                      <input
+                        type="checkbox"
+                        checked={emailConsent}
+                        onChange={(e) => setEmailConsent(e.target.checked)}
+                        className="mt-0.5 accent-yale"
+                      />
+                      <span>
+                        If {a.full_name.split(" ")[0]} also opts in, the
+                        concierge emails us each other&apos;s intro. My email is
+                        shared only with them, and the concierge reads replies
+                        addressed to it to help coordinate.
+                      </span>
+                    </label>
+                    <div className="mt-2.5 flex gap-2">
+                      <button
+                        onClick={() => void requestIntro(a.id, a.full_name)}
+                        disabled={busy !== null}
+                        className="rounded-full bg-yale px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-yale-deep disabled:opacity-40"
+                      >
+                        {busy === a.id ? "…" : "Send request"}
+                      </button>
+                      <button
+                        onClick={() => setPendingIntro(null)}
+                        disabled={busy !== null}
+                        className="rounded-full border border-line px-4 py-1.5 text-xs text-ink transition hover:border-ink-soft disabled:opacity-40"
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

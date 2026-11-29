@@ -53,7 +53,7 @@ let myProfileId;
 }
 {
   const { data, error } = await user.from("consents").select("key, granted");
-  check("user sees own consent rows", !error && data.length === 5,
+  check("user sees own consent rows", !error && data.length === 6,
     `${data?.length ?? "err"} rows`);
 }
 {
@@ -185,7 +185,8 @@ const admin = createClient(url, secret, {
   const { count, error } = await admin
     .from("consents")
     .select("*", { count: "exact", head: true });
-  check("consent rows seeded", !error && count === 140, `${count ?? "err"} rows`);
+  // 28 profiles × 6 consent keys
+  check("consent rows seeded", !error && count === 168, `${count ?? "err"} rows`);
 }
 {
   const { count, error } = await admin

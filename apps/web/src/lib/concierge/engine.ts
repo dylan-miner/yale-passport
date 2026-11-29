@@ -90,9 +90,9 @@ export type EngineResult = {
   conversationId: string;
 };
 
-// Channel-agnostic entry point. The in-app route calls this directly; the
-// Twilio webhook (M5) will call the same function with channel: "sms" and
-// deliver `replies` over SMS instead of returning them in the response.
+// Channel-agnostic entry point. The in-app route calls this directly;
+// `channel` is kept in the type for forward compatibility but only "app"
+// is used today (SMS is off the roadmap).
 export async function handleConciergeMessage(args: {
   profile: Profile;
   text: string;

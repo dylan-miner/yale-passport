@@ -2,12 +2,14 @@ import "server-only";
 import { generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Channel, Match, Profile } from "@/lib/types";
+import type { Channel, Introduction, Match, Profile } from "@/lib/types";
 import {
   appendMessage,
   logEngagement,
   notifyConcierge,
 } from "@/lib/concierge/store";
+import { notify } from "@/lib/notifications";
+import { maybeSendIntro } from "@/lib/email/intros";
 
 const MODEL = process.env.CONCIERGE_MODEL ?? "gpt-4o-mini";
 
@@ -39,6 +41,10 @@ export type MatchSummary = Match & {
     phone_e164: string | null;
     linkedin_url: string | null;
   } | null;
+  intro?: Pick<
+    Introduction,
+    "status" | "initiator_met_at" | "counterpart_met_at" | "sent_at"
+  > | null;
 };
 
 function counterpartCard(p: Profile): CounterpartCard {
@@ -68,6 +74,7 @@ export async function requestIntro(args: {
   initiator: Profile;
   alumniId: string;
   channel: Channel;
+  emailConsent?: boolean;
 }): Promise<IntroResult> {
   const { initiator, alumniId, channel } = args;
   const supabase = createAdminClient();
@@ -140,6 +147,7 @@ export async function requestIntro(args: {
       status: "awaiting_counterpart",
       initiator_response: "accepted",
       counterpart_response: "pending",
+      initiator_email_consent: args.emailConsent ? "granted" : "pending",
       match_reason: reason || null,
       shared_interests: shared,
     })
@@ -150,6 +158,13 @@ export async function requestIntro(args: {
   await logEngagement("match_requested", initiator.id, {
     counterpart: alumniId,
     channel,
+  });
+  await notify(alumniId, {
+    type: "intro_request",
+    title: `${initiator.full_name} asked for an introduction`,
+    body: reason || "See the request on your Connect tab.",
+    link: "/connect",
+    matchId: match.id,
   });
   await notifyConcierge(
     alumniId,
@@ -177,6 +192,7 @@ export async function respondToMatch(args: {
   matchId: string;
   actor: Profile;
   accept: boolean;
+  emailConsent?: boolean;
 }): Promise<RespondResult> {
   const { matchId, actor, accept } = args;
   const supabase = createAdminClient();
@@ -205,6 +221,9 @@ export async function respondToMatch(args: {
   }
 
   const roleColumn = isInitiator ? "initiator_response" : "counterpart_response";
+  const consentColumn = isInitiator
+    ? "initiator_email_consent"
+    : "counterpart_email_consent";
 
   if (!accept) {
     const { error } = await supabase
@@ -235,6 +254,11 @@ export async function respondToMatch(args: {
     .update({
       status: nextStatus,
       [roleColumn]: "accepted",
+      // Per-match email consent is captured at accept time — explicit grant
+      // or explicit decline; absence of the flag leaves it 'pending'.
+      ...(args.emailConsent !== undefined
+        ? { [consentColumn]: args.emailConsent ? "granted" : "declined" }
+        : {}),
       ...(nextStatus === "mutual"
         ? { resolved_at: new Date().toISOString() }
         : {}),
@@ -310,7 +334,34 @@ async function resolveMutual(matchId: string) {
     match.counterpart_id,
     `You're connected with ${firstName(initiator)} — I sent your intro to the Connect tab along with their contact details.`,
   );
+  await notify(match.initiator_id, {
+    type: "match_mutual",
+    title: `You're connected with ${firstName(counterpart)}`,
+    body: "Your intro is on the Connect tab.",
+    link: "/connect",
+    matchId,
+  });
+  await notify(match.counterpart_id, {
+    type: "match_mutual",
+    title: `You're connected with ${firstName(initiator)}`,
+    body: "Your intro is on the Connect tab.",
+    link: "/connect",
+    matchId,
+  });
   await logEngagement("match_mutual", null, { match: matchId });
+
+  // Agent-facilitated email intro: fires only when both sides granted email
+  // consent (per-match + global). Any failure is logged and surfaced in-app;
+  // it never rolls back the mutual match.
+  try {
+    await maybeSendIntro(matchId);
+  } catch (err) {
+    console.error("intro email dispatch failed:", err);
+    await logEngagement("intro_email_failed", null, {
+      match: matchId,
+      error: err instanceof Error ? err.message.slice(0, 200) : "dispatch",
+    });
+  }
 }
 
 async function generateIntroDraft(
@@ -352,6 +403,22 @@ export async function getMatchesForProfile(
   const matches = (data ?? []) as Match[];
   if (matches.length === 0) return [];
 
+  const { data: introRows } = await supabase
+    .from("introductions")
+    .select("match_id,status,initiator_met_at,counterpart_met_at,sent_at")
+    .in("match_id", matches.map((m) => m.id));
+  const introByMatch = new Map(
+    (introRows ?? []).map((i) => [
+      i.match_id,
+      {
+        status: i.status,
+        initiator_met_at: i.initiator_met_at,
+        counterpart_met_at: i.counterpart_met_at,
+        sent_at: i.sent_at,
+      },
+    ]),
+  );
+
   const otherIds = matches.map((m) =>
     m.initiator_id === profileId ? m.counterpart_id : m.initiator_id,
   );
@@ -367,6 +434,7 @@ export async function getMatchesForProfile(
     return {
       ...m,
       counterpart: counterpartCard(byId.get(otherId)!),
+      intro: introByMatch.get(m.id) ?? null,
     };
   });
 }
