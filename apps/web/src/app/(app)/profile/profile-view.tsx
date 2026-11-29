@@ -30,14 +30,21 @@ function initials(name: string) {
     .toUpperCase();
 }
 
+// Short labels for the one-line "What connections can see" row.
+const SHARE_LABELS: Partial<Record<ConsentKey, string>> = {
+  email_intros: "Email",
+  share_phone: "Phone",
+  share_linkedin: "LinkedIn",
+};
+
 function ConsentEditor({
   consents,
   keys,
-  allOffHint,
+  shareKeys,
 }: {
   consents: Consent[];
   keys: readonly ConsentKey[];
-  allOffHint?: string;
+  shareKeys?: readonly ConsentKey[];
 }) {
   const map = new Map(consents.map((c) => [c.key, c.granted]));
   const [values, setValues] = useState<Record<ConsentKey, boolean>>(
@@ -81,10 +88,22 @@ function ConsentEditor({
           </div>
         );
       })}
-      {allOffHint && keys.every((k) => !values[k]) && (
-        <p className="mb-3 mt-1 rounded-xl bg-gold-soft/50 px-4 py-2.5 text-xs leading-relaxed text-ink">
-          {allOffHint}
-        </p>
+      {shareKeys && shareKeys.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+          <p className="text-sm font-semibold text-ink">What connections can see</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {shareKeys.map((key) => (
+              <span key={key} className="flex items-center gap-2 text-xs text-ink-soft">
+                {SHARE_LABELS[key] ?? CONSENT_COPY[key].title}
+                <Toggle
+                  checked={values[key]}
+                  disabled={pending}
+                  onChange={(next) => update(key, next)}
+                />
+              </span>
+            ))}
+          </div>
+        </div>
       )}
     </Card>
   );
@@ -548,20 +567,13 @@ export function ProfileView({
       )}
 
       <section className="mt-12">
-        <p className="eyebrow">What connections can see</p>
+        <p className="eyebrow">Privacy &amp; consent</p>
         <div className="mt-4">
           <ConsentEditor
             consents={consents}
-            keys={CONTACT_SHARING_KEYS}
-            allOffHint="Connections won't have a way to reach you outside Passport."
+            keys={PRIVACY_KEYS}
+            shareKeys={CONTACT_SHARING_KEYS}
           />
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <p className="eyebrow">Privacy &amp; consent</p>
-        <div className="mt-4">
-          <ConsentEditor consents={consents} keys={PRIVACY_KEYS} />
         </div>
       </section>
 
