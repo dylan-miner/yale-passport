@@ -10,6 +10,7 @@ import {
 import { CONSENT_COPY } from "@/lib/consents";
 import { CONSENT_KEYS, type Consent, type ConsentKey, type Profile } from "@/lib/types";
 import { Button, Card, Field, Input, Select, Toggle } from "@/components/ui";
+import { PhotoField } from "@/components/avatar-upload";
 
 function initials(name: string) {
   return name
@@ -21,7 +22,13 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function PassportCard({ profile }: { profile: Profile }) {
+function PassportCard({
+  profile,
+  avatarUrl,
+}: {
+  profile: Profile;
+  avatarUrl: string | null;
+}) {
   return (
     <Card className="overflow-hidden">
       <div className="bg-yale px-6 py-5 text-white">
@@ -34,9 +41,18 @@ function PassportCard({ profile }: { profile: Profile }) {
               {profile.full_name} &rsquo;{String(profile.grad_year).slice(-2)}
             </h1>
           </div>
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/40 font-display text-lg font-semibold">
-            {initials(profile.full_name)}
-          </div>
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarUrl}
+              alt={profile.full_name}
+              className="h-12 w-12 rounded-full border-2 border-white/40 object-cover"
+            />
+          ) : (
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/40 font-display text-lg font-semibold">
+              {initials(profile.full_name)}
+            </div>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-3 divide-x divide-line px-6 py-4 text-center">
@@ -116,12 +132,71 @@ export function ProfileView({
   const [state, formAction, pending] = useActionState(updateProfile, {
     error: undefined,
   } as ProfileFormState);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(
+    profile.avatar_path ? `/api/avatar/${profile.id}` : null,
+  );
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  const uploadAvatar = async (blob: Blob) => {
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const fd = new FormData();
+      fd.set("file", blob, "avatar.jpg");
+      const res = await fetch("/api/profile/avatar", {
+        method: "POST",
+        body: fd,
+      });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setAvatarError(body?.error ?? "Upload failed — try again.");
+        return;
+      }
+      // Cache-bust: same route URL would otherwise keep the old image.
+      setAvatarUrl(`/api/avatar/${profile.id}?v=${Date.now()}`);
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const removeAvatar = async () => {
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const res = await fetch("/api/profile/avatar", { method: "DELETE" });
+      if (res.ok) setAvatarUrl(null);
+      else setAvatarError("Couldn't remove the photo — try again.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
 
   const defaultList = (list: string[]) => (list ?? []).join(", ");
 
   return (
     <div className="flex flex-col gap-6">
-      <PassportCard profile={profile} />
+      <PassportCard profile={profile} avatarUrl={avatarUrl} />
+
+      <Card className="p-6">
+        <h2 className="mb-4 font-display text-lg font-semibold">
+          Profile photo
+        </h2>
+        <PhotoField
+          name={profile.full_name}
+          currentUrl={avatarUrl}
+          onPick={uploadAvatar}
+          onRemove={removeAvatar}
+          busy={avatarBusy}
+        />
+        {avatarError && (
+          <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            {avatarError}
+          </p>
+        )}
+      </Card>
 
       <form action={formAction}>
         <Card className="p-6">

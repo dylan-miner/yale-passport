@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition, type FormEvent } from "react";
 import Image from "next/image";
 import { completeOnboarding, type ProfileFormState } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
 import { CONSENT_KEYS, type ConsentKey } from "@/lib/types";
 import { Button, Card, Field, Input, Select, Toggle, Wordmark } from "@/components/ui";
+import { PhotoField } from "@/components/avatar-upload";
 
 const INTEREST_OPTIONS = [
   "startups", "product", "climate tech", "finance", "consulting",
@@ -88,6 +89,16 @@ export function OnboardingForm({ email }: { email: string }) {
     introductions: true,
     yaa_sharing: false,
   });
+  const [name, setName] = useState("");
+  const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
+  const [, startTransition] = useTransition();
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if (avatarBlob) fd.set("avatar", avatarBlob, "avatar.jpg");
+    startTransition(() => formAction(fd));
+  };
 
   const toggleIn = (set: Set<string>, value: string) => {
     const next = new Set(set);
@@ -149,15 +160,27 @@ export function OnboardingForm({ email }: { email: string }) {
         {step === 2 && "Choose exactly what Passport can see and do."}
       </p>
 
-      <form action={formAction}>
+      <form onSubmit={submit}>
         <input type="hidden" name="interests" value={[...interests].join(",")} />
         <input type="hidden" name="networking_goals" value={[...goals].join(",")} />
 
         {/* Step 1 — essentials */}
         <Card className={`p-6 ${step !== 0 ? "hidden" : ""}`}>
           <div className="flex flex-col gap-4">
+            <Field label="Profile photo" hint="Optional">
+              <PhotoField
+                name={name || "You"}
+                onPick={(blob) => setAvatarBlob(blob)}
+                onRemove={() => setAvatarBlob(null)}
+              />
+            </Field>
             <Field label="Full name">
-              <Input name="full_name" required placeholder="Alex Morgan" />
+              <Input
+                name="full_name"
+                required
+                placeholder="Alex Morgan"
+                onChange={(e) => setName(e.target.value)}
+              />
             </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Grad year">

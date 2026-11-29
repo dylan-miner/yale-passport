@@ -96,6 +96,21 @@ export async function completeOnboarding(
   const { error: consentError } = await supabase.from("consents").insert(consents);
   if (consentError) return { error: consentError.message };
 
+  // Optional profile photo — a photo failure shouldn't fail onboarding.
+  const avatar = formData.get("avatar");
+  if (avatar instanceof File && avatar.size > 0) {
+    const path = `${profile.id}.jpg`;
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(path, avatar, { upsert: true, contentType: "image/jpeg" });
+    if (!uploadError) {
+      await supabase
+        .from("profiles")
+        .update({ avatar_path: path })
+        .eq("id", profile.id);
+    }
+  }
+
   redirect("/discover");
 }
 

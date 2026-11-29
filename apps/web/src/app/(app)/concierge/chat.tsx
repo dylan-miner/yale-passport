@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { Avatar } from "@/components/ui";
 
 export type ChatMessage = {
   id: string;
@@ -158,10 +159,12 @@ export function ConciergeChat({
   initialMessages,
   firstName,
   city,
+  userAvatar,
 }: {
   initialMessages: ChatMessage[];
   firstName: string;
   city: string;
+  userAvatar: { name: string; url: string | null };
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
@@ -289,19 +292,25 @@ export function ConciergeChat({
               <div className="h-px flex-1 bg-line-soft" />
             </div>
           ) : row.sender === "user" ? (
-            <div key={row.key} className="flex flex-col items-end gap-1">
-              {row.items.map((m, i) => (
-                <div key={m.id} className="max-w-[80%] md:max-w-[70%]">
-                  <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-yale px-4 py-2.5 text-sm leading-relaxed text-white">
-                    {renderBody(m.body)}
+            <div
+              key={row.key}
+              className="flex items-end justify-end gap-2"
+            >
+              <div className="flex flex-col items-end gap-1">
+                {row.items.map((m, i) => (
+                  <div key={m.id} className="max-w-[80%] md:max-w-[70%]">
+                    <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-yale px-4 py-2.5 text-sm leading-relaxed text-white">
+                      {renderBody(m.body)}
+                    </div>
+                    {i === row.items.length - 1 && (
+                      <p className="mb-1.5 mt-1 text-right text-[11px] text-ink-soft">
+                        {formatTime(m.at)}
+                      </p>
+                    )}
                   </div>
-                  {i === row.items.length - 1 && (
-                    <p className="mb-1.5 mt-1 text-right text-[11px] text-ink-soft">
-                      {formatTime(m.at)}
-                    </p>
-                  )}
-                </div>
-              ))}
+                ))}
+              </div>
+              <Avatar name={userAvatar.name} src={userAvatar.url} size="sm" />
             </div>
           ) : (
             <div key={row.key} className="flex items-end gap-2">

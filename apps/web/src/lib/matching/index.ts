@@ -31,7 +31,8 @@ export type CounterpartCard = Pick<
   | "interests"
   | "networking_goals"
   | "is_synthetic"
->;
+  | "avatar_path"
+> & { avatar_url: string | null };
 
 export type MatchSummary = Match & {
   counterpart: CounterpartCard;
@@ -59,6 +60,8 @@ function counterpartCard(p: Profile): CounterpartCard {
     interests: p.interests,
     networking_goals: p.networking_goals,
     is_synthetic: p.is_synthetic,
+    avatar_path: p.avatar_path,
+    avatar_url: p.avatar_path ? `/api/avatar/${p.id}` : null,
   };
 }
 

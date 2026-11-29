@@ -160,20 +160,37 @@ export function initials(name: string) {
 
 export function Avatar({
   name,
+  src,
   size = "md",
   className,
 }: {
   name: string;
+  // Point at /api/avatar/<profile_id> — signs + redirects server-side.
+  src?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
+  const dims = cx(
+    size === "sm" && "h-8 w-8 text-xs",
+    size === "md" && "h-10 w-10 text-sm",
+    size === "lg" && "h-14 w-14 text-lg",
+  );
+  if (src) {
+    return (
+      // Signed avatar route — plain img (blob/redirect, not optimizable).
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={name}
+        className={cx("shrink-0 rounded-full object-cover", dims, className)}
+      />
+    );
+  }
   return (
     <div
       className={cx(
         "flex shrink-0 items-center justify-center rounded-full bg-yale/10 font-display font-semibold text-yale",
-        size === "sm" && "h-8 w-8 text-xs",
-        size === "md" && "h-10 w-10 text-sm",
-        size === "lg" && "h-14 w-14 text-lg",
+        dims,
         className,
       )}
     >

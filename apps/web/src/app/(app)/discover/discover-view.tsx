@@ -13,10 +13,12 @@ import type {
 import { cityPhoto } from "@/lib/city-photos";
 import { Avatar, Empty, Notice } from "@/components/ui";
 
+export type AlumCard = DirectoryProfile & { avatar_url: string | null };
+
 export type DiscoverData = {
   me: { id: string; city: string };
   activeTrip: { city: string; since: string; endsOn: string | null } | null;
-  alumni: DirectoryProfile[];
+  alumni: AlumCard[];
   events: Event[];
   resources: CityResource[];
   matchStatus: Record<string, MatchStatus>;
@@ -424,7 +426,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3">
-                    <Avatar name={a.full_name} />
+                    <Avatar name={a.full_name} src={a.avatar_url} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink">
                         {a.full_name}{" "}

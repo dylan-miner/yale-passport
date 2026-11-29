@@ -50,7 +50,7 @@ function PersonRow({ m, large }: { m: Match; large?: boolean }) {
     [c.role_title, c.company].filter(Boolean).join(" at ") || c.industry;
   return (
     <div className="flex items-start gap-3">
-      <Avatar name={c.full_name} size={large ? "lg" : "md"} />
+      <Avatar name={c.full_name} src={c.avatar_url} size={large ? "lg" : "md"} />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <p

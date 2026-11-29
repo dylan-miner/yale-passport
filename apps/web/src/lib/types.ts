@@ -29,6 +29,7 @@ export interface Profile {
   interests: string[];
   networking_goals: string[];
   availability_text: string | null;
+  avatar_path: string | null;
   is_synthetic: boolean;
   responsiveness_score: number;
   created_at: string;
@@ -161,7 +162,7 @@ export interface Event {
   venue: string | null;
   url: string | null;
   tags: string[];
-  source: "seed" | "yaa";
+  source: "seed" | "yaa" | "yalesf" | "yaleboston" | "yalechicago";
   source_ref: string | null;
   ends_at: string | null;
   tz: string | null;
@@ -183,6 +184,7 @@ export interface DirectoryProfile {
   linkedin_url: string | null;
   interests: string[];
   networking_goals: string[];
+  avatar_path: string | null;
 }
 
 export type LocationSource = "ip" | "manual" | "sms" | "browser";

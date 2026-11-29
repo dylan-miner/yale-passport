@@ -40,7 +40,10 @@ async function DiscoverData() {
   const data: DiscoverData = {
     me: { id: profile.id, city: profile.current_city },
     activeTrip: ctx.activeTrip,
-    alumni: alumni.data ?? [],
+    alumni: (alumni.data ?? []).map((a) => ({
+      ...a,
+      avatar_url: a.avatar_path ? `/api/avatar/${a.id}` : null,
+    })),
     events: events.data ?? [],
     resources: resources.data ?? [],
     matchStatus: Object.fromEntries(matchByCounterpart),

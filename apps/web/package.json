@@ -26,6 +26,7 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-easy-crop": "^5.2.0",
     "resend": "^6.41.0",
     "server-only": "^0.0.1",
     "svix": "^2.11.1",

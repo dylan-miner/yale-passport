@@ -25,6 +25,10 @@ async function ConciergeThread() {
       initialMessages={messages}
       firstName={profile.full_name.split(" ")[0]}
       city={profile.current_city}
+      userAvatar={{
+        name: profile.full_name,
+        url: profile.avatar_path ? `/api/avatar/${profile.id}` : null,
+      }}
     />
   );
 }
