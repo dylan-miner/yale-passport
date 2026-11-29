@@ -34,6 +34,10 @@ introductions are sent by the concierge via Resend.
   match lifecycle, trip lifecycle, and notification/email-intro HTTP smoke
   tests; need the dev server running
 - `npm run seed` — idempotent synthetic data reset
+- `npm run demo:user` — create/prep the personal demo account (real user,
+  magic-link auth) from `PERSONAL_DEMO_EMAIL`; `-- --reset` clears that
+  account's activity (matches, notifications, signals, concierge thread)
+  while keeping profile + auth
 - `npm run typecheck` / `npm run lint` / `npm run build`
 
 ## Conventions
