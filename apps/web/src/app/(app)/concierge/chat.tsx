@@ -424,7 +424,12 @@ export function ConciergeChat({
       : "Exploring the alumni network and what the city has to offer.";
 
   return (
-    <section className="mx-auto grid min-h-[calc(100vh-74px)] max-w-[1440px] lg:grid-cols-[360px_1fr]">
+    // grid-cols-1 (= minmax(0,1fr)) + min-w-0 below: without them the column
+    // grew to the nowrap suggestion chips' width and overflowed phones.
+    // Negative bottom margin cancels the layout's <main> bottom padding
+    // (pb-24 phones / md:pb-6): the sticky composer already reserves its own
+    // space, and on desktop the blue context panel should reach the bottom.
+    <section className="mx-auto -mb-24 grid min-h-[calc(100vh-74px)] max-w-[1440px] grid-cols-1 md:-mb-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* Location context panel — desktop only */}
       <aside className="hidden border-r border-[#153b5f]/10 bg-[#0a3157] p-9 text-white lg:flex lg:flex-col">
         <div
@@ -456,7 +461,7 @@ export function ConciergeChat({
         </div>
       </aside>
 
-      <div className="flex min-h-[calc(100vh-74px)] flex-col">
+      <div className="flex min-h-[calc(100vh-74px)] min-w-0 flex-col">
         <div className="border-b border-[#153b5f]/10 px-5 py-7 lg:px-12">
           <p className="eyebrow">Concierge</p>
           <h2 className="mt-2 font-display text-4xl lg:text-5xl">
@@ -482,7 +487,7 @@ export function ConciergeChat({
                       key={m.id}
                       className="flex max-w-[85%] flex-col items-end"
                     >
-                      <div className="rounded-[24px] bg-[#073b70] px-5 py-4 text-[15px] leading-7 text-white shadow-sm">
+                      <div className="rounded-[24px] bg-[#073b70] px-5 py-4 text-[15px] leading-7 text-white shadow-sm [overflow-wrap:anywhere]">
                         {renderBody(m.body)}
                       </div>
                       {i === row.items.length - 1 && (
@@ -497,7 +502,7 @@ export function ConciergeChat({
                 <div key={row.key} className="flex flex-col gap-3">
                   {row.items.map((m, i) => (
                     <div key={m.id}>
-                      <div className="card max-w-[85%] rounded-[24px] px-5 py-4 text-[15px] leading-7 shadow-sm">
+                      <div className="card max-w-[85%] rounded-[24px] px-5 py-4 text-[15px] leading-7 shadow-sm [overflow-wrap:anywhere]">
                         {renderBody(m.body)}
                       </div>
                       {m.meta?.alumni?.map((a) => (
