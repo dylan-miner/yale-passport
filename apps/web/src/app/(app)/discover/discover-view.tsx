@@ -128,22 +128,26 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   const cities = useMemo(() => {
     // City pills only reflect places alumni actually are — real YAA events
     // span dozens of one-off cities that shouldn't become filter pills.
-    const all = new Set<string>([
+    // "Online" is appended as its own tab so virtual events don't leak into
+    // physical city views.
+    const all = [...new Set<string>([
       data.me.city,
       ...data.alumni.map((a) => a.current_city),
-    ]);
-    return [...all].sort((a, b) =>
+    ])].sort((a, b) =>
       a === data.me.city ? -1 : b === data.me.city ? 1 : a.localeCompare(b),
     );
+    if (data.events.some((e) => e.is_online)) all.push("Online");
+    return all;
   }, [data]);
 
   const alumniInCity = data.alumni.filter((a) => a.current_city === city);
-  const eventsInCity = data.events.filter(
-    (e) => e.city === city && !e.is_online,
-  );
-  const onlineEvents = data.events.filter((e) => e.is_online).slice(0, 5);
+  const eventsInCity =
+    city === "Online"
+      ? data.events.filter((e) => e.is_online)
+      : data.events.filter((e) => e.city === city && !e.is_online);
   const resourcesInCity = data.resources.filter((r) => r.city === city);
   const isHome = city === data.me.city;
+  const isOnline = city === "Online";
 
   async function reportLocation(
     cityToReport: string,
@@ -492,7 +496,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
       {/* Events */}
       <section className="flex flex-col gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-          Events in {city}
+          {isOnline ? "Online events" : `Events in ${city}`}
         </h2>
         {eventsInCity.length === 0 ? (
           <Empty title="Nothing scheduled right now." />
@@ -504,19 +508,6 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
           </div>
         )}
       </section>
-
-      {onlineEvents.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-            Online events
-          </h2>
-          <div className="flex flex-col gap-3">
-            {onlineEvents.map((e) => (
-              <EventCard key={e.id} e={e} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {/* Resources */}
       <section className="flex flex-col gap-3">
