@@ -58,10 +58,14 @@ export default function LoginPage({
       <PhotoPanel className="relative hidden md:block md:w-[46%]" />
       <PhotoPanel className="relative h-44 md:hidden" />
 
-      <div className="flex flex-1 items-center justify-center px-6 py-10 md:py-0">
-        <Suspense fallback={null}>
-          <LoginGuard searchParams={searchParams} />
-        </Suspense>
+      {/* my-auto centers when there's room but never clips the top (logo)
+          when the form is taller than the window */}
+      <div className="flex flex-1 flex-col px-6 py-10 md:py-14">
+        <div className="my-auto flex w-full justify-center">
+          <Suspense fallback={null}>
+            <LoginGuard searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );
