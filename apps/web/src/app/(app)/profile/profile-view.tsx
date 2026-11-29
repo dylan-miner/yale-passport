@@ -10,7 +10,14 @@ import {
 } from "@/app/actions/profile";
 import { CONSENT_COPY } from "@/lib/consents";
 import { cityPhoto } from "@/lib/city-photos";
-import { CONSENT_KEYS, type Consent, type ConsentKey, type Profile } from "@/lib/types";
+import {
+  CONSENT_KEYS,
+  CONTACT_SHARING_KEYS,
+  PRIVACY_KEYS,
+  type Consent,
+  type ConsentKey,
+  type Profile,
+} from "@/lib/types";
 import { Button, Card, Eyebrow, Field, Input, Select, Toggle } from "@/components/ui";
 import { PhotoField } from "@/components/avatar-upload";
 
@@ -24,7 +31,15 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function ConsentEditor({ consents }: { consents: Consent[] }) {
+function ConsentEditor({
+  consents,
+  keys,
+  allOffHint,
+}: {
+  consents: Consent[];
+  keys: readonly ConsentKey[];
+  allOffHint?: string;
+}) {
   const map = new Map(consents.map((c) => [c.key, c.granted]));
   const [values, setValues] = useState<Record<ConsentKey, boolean>>(
     () =>
@@ -46,7 +61,7 @@ function ConsentEditor({ consents }: { consents: Consent[] }) {
 
   return (
     <Card className="px-6 py-2">
-      {CONSENT_KEYS.map((key) => {
+      {keys.map((key) => {
         const copy = CONSENT_COPY[key];
         return (
           <div
@@ -67,6 +82,11 @@ function ConsentEditor({ consents }: { consents: Consent[] }) {
           </div>
         );
       })}
+      {allOffHint && keys.every((k) => !values[k]) && (
+        <p className="mb-3 mt-1 rounded-xl bg-gold-soft/50 px-4 py-2.5 text-xs leading-relaxed text-ink">
+          {allOffHint}
+        </p>
+      )}
     </Card>
   );
 }
@@ -434,9 +454,20 @@ export function ProfileView({
 
       <section>
         <h2 className="mb-3 font-display text-xl font-semibold">
+          What connections can see
+        </h2>
+        <ConsentEditor
+          consents={consents}
+          keys={CONTACT_SHARING_KEYS}
+          allOffHint="Connections won't have a way to reach you outside Passport."
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-3 font-display text-xl font-semibold">
           Privacy &amp; consent
         </h2>
-        <ConsentEditor consents={consents} />
+        <ConsentEditor consents={consents} keys={PRIVACY_KEYS} />
       </section>
 
       <form action={signOut} className="pb-2">

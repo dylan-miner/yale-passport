@@ -7,9 +7,22 @@ export const CONSENT_KEYS = [
   "introductions",
   "email_intros",
   "yaa_sharing",
+  "share_phone",
+  "share_linkedin",
 ] as const;
 
 export type ConsentKey = (typeof CONSENT_KEYS)[number];
+
+// What a mutual connection can see (enforced in get_match_contact).
+export const CONTACT_SHARING_KEYS = [
+  "email_intros",
+  "share_phone",
+  "share_linkedin",
+] as const satisfies readonly ConsentKey[];
+
+export const PRIVACY_KEYS = CONSENT_KEYS.filter(
+  (k) => !(CONTACT_SHARING_KEYS as readonly ConsentKey[]).includes(k),
+);
 
 export interface Profile {
   id: string;

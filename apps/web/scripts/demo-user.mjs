@@ -89,6 +89,8 @@ const CONSENTS = {
   introductions: true,
   email_intros: true,
   yaa_sharing: false,
+  share_phone: true,
+  share_linkedin: true,
 };
 
 // ---------- auth user ----------

@@ -4,8 +4,16 @@ import type { ConsentKey } from "@/lib/types";
 // onboarding and the profile privacy section.
 export const CONSENT_COPY: Record<ConsentKey, { title: string; body: string }> = {
   email_intros: {
-    title: "Email introductions",
-    body: "After we both accept an intro and both opt in, the concierge emails the introduction from its own address. My email is shared only with that mutual match. The concierge reads replies addressed to it so it can help coordinate.",
+    title: "Email",
+    body: "Shared with a connection only when we both opt in for that match. The concierge emails the introduction from its own address and reads replies addressed to it so it can help coordinate.",
+  },
+  share_phone: {
+    title: "Phone number",
+    body: "Show my phone number to alumni I've connected with.",
+  },
+  share_linkedin: {
+    title: "LinkedIn",
+    body: "Show my LinkedIn to alumni I've connected with.",
   },
   location_detection: {
     title: "Notice when I'm somewhere new",
