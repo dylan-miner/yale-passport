@@ -204,6 +204,8 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           .or(`city.ilike.${orCity},is_online.eq.true`)
           .gte("starts_at", new Date().toISOString())
           .lte("starts_at", until)
+          // Real YAA listings first so the limit favors them over seed data.
+          .order("source", { ascending: false })
           .order("starts_at", { ascending: true })
           .limit(10);
         if (error) return { ok: false, error: error.message };

@@ -21,6 +21,8 @@ async function DiscoverData() {
       .from("events")
       .select("*")
       .gte("starts_at", new Date().toISOString())
+      // Real YAA listings before synthetic seed events, then chronological.
+      .order("source", { ascending: false })
       .order("starts_at"),
     supabase.from("city_resources").select("*").order("name"),
     getMatchesForProfile(profile.id),
