@@ -8,7 +8,13 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // Dev preview proxy (browser origin includes its own port).
-      allowedOrigins: ["127.0.0.1:61614", "localhost:61614"],
+      allowedOrigins: [
+        "127.0.0.1:61614",
+        "localhost:61614",
+        "alumnipassport.app",
+        "www.alumnipassport.app",
+        "yale-passport.vercel.app",
+      ],
     },
   },
   turbopack: {

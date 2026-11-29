@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logEngagement } from "@/lib/concierge/store";
 import { notify } from "@/lib/notifications";
+import { introSendDecision, recipientPolicy } from "./policy";
 import type { Match, Profile } from "@/lib/types";
 
 const MODEL = process.env.CONCIERGE_MODEL ?? "gpt-4o-mini";
@@ -12,26 +13,9 @@ const EMAIL_MODE = process.env.EMAIL_MODE ?? "log"; // 'log' = simulated, 'send'
 const FROM = process.env.INTRO_FROM_EMAIL ?? "Passport Concierge <concierge@onboarding.resend.dev>";
 const INBOUND_DOMAIN = process.env.INTRO_INBOUND_DOMAIN ?? "replies.passport.test";
 
-// Synthetic-data / recipient safety: real sends never leave for *.test
-// addresses, and when INTRO_ALLOWED_EMAILS is set only those addresses may
-// receive real mail. Anything else falls back to a simulated send so demos
-// and smoke tests can exercise the full pipeline safely.
-const ALLOWED = (process.env.INTRO_ALLOWED_EMAILS ?? "")
-  .split(",")
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean);
-
 const MAX_BODY = 4000;
 
 const firstName = (p: Pick<Profile, "full_name">) => p.full_name.split(" ")[0];
-
-function canActuallySend(email: string): boolean {
-  if (EMAIL_MODE !== "send") return false;
-  const addr = email.trim().toLowerCase();
-  if (addr.endsWith(".test")) return false;
-  if (ALLOWED.length > 0 && !ALLOWED.includes(addr)) return false;
-  return true;
-}
 
 // ---------- compose (verified data only, like the location composer) ----------
 
@@ -182,9 +166,9 @@ export async function maybeSendIntro(matchId: string): Promise<SendIntroOutcome>
 
   const { subject, body } = await composeIntro(a, b, match);
   const replyTo = `intro+${row.reply_token}@${INBOUND_DOMAIN}`;
-  const real = canActuallySend(a.personal_email) && canActuallySend(b.personal_email);
+  const decision = introSendDecision(a, b);
 
-  if (!real) {
+  if (decision === "simulate") {
     // Simulated: full pipeline, no provider call, separate metric.
     await supabase
       .from("introductions")
@@ -203,11 +187,24 @@ export async function maybeSendIntro(matchId: string): Promise<SendIntroOutcome>
     return { ok: true, status: "simulated", introductionId: row.id };
   }
 
-  // Real send — provider idempotency key prevents duplicates across retries.
+  // Real send path. 'joint' → genuine email to both approved users.
+  // 'demo' → mixed intro: a clearly labeled demo goes ONLY to the approved
+  // real recipient — the synthetic counterpart is never emailed.
+  const demo = decision === "demo";
+  const realRecipient = (demo
+    ? [a, b].find((p) => recipientPolicy(p) === "deliverable")
+    : null) as Profile | undefined;
+  const to = demo ? [realRecipient!.personal_email!] : [a.personal_email!, b.personal_email!];
+  const demoBanner = demo
+    ? `DEMO — this is a live-delivery test of a Passport introduction.\n${realRecipient!.full_name.split(" ")[0]}, your counterpart here is a synthetic demo alum — the intro below is what both of you would receive.\n\n---\n\n`
+    : "";
+  const demoSubject = demo ? `[DEMO] ${subject}` : subject;
+  const demoBody = demoBanner + body;
+
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { data, error } = await resend.emails.send(
-      { from: FROM, to: [a.personal_email, b.personal_email], replyTo, subject, text: body },
+      { from: FROM, to, replyTo, subject: demoSubject, text: demoBody },
       { idempotencyKey: row.idempotency_key ?? `intro-${matchId}` },
     );
     if (error) throw new Error(error.message);
@@ -217,8 +214,8 @@ export async function maybeSendIntro(matchId: string): Promise<SendIntroOutcome>
       .update({
         status: "sent",
         provider_email_id: data?.id ?? null,
-        subject,
-        body_text: body,
+        subject: demoSubject,
+        body_text: demoBody,
         sent_at: new Date().toISOString(),
       })
       .eq("id", row.id)
@@ -226,7 +223,10 @@ export async function maybeSendIntro(matchId: string): Promise<SendIntroOutcome>
     await notifyBoth(match, "intro_email_sent",
       "Your introduction is on its way",
       `I emailed ${firstName(a)} and ${firstName(b)} their intro — check your inbox and reply all.`);
-    await logEngagement("intro_email_sent", null, { match: matchId });
+    await logEngagement(demo ? "intro_email_demo_sent" : "intro_email_sent", null, {
+      match: matchId,
+      mode: demo ? "demo" : "joint",
+    });
     return { ok: true, status: "sent", introductionId: row.id };
   } catch (err) {
     await supabase

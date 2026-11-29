@@ -14,6 +14,11 @@ import {
   check,
   finish,
 } from "./e2e-helpers";
+import {
+  introSendDecision,
+  recipientPolicy,
+  deliverableTo,
+} from "../src/lib/email/policy";
 
 const admin = adminClient();
 let cookieHeader = "";
@@ -238,6 +243,39 @@ async function main() {
   const { data: contact2 } = await userClient.rpc("get_match_contact", { p_match_id: match2 });
   check("email withheld when consent incomplete", contact2?.[0]?.personal_email === null);
   check("other contact fields still released", contact2?.[0]?.phone_e164 !== undefined);
+
+  // ---------- send-policy matrix (unit, runs in log mode) ----------
+  // EMAIL_MODE=log here → every policy is blocked. Simulate send mode to pin
+  // the matrix: synthetic never deliverable, allowlist gates real users,
+  // mixed → demo, joint only when both approved.
+  const prevMode = process.env.EMAIL_MODE;
+  const prevAllowed = process.env.INTRO_ALLOWED_EMAILS;
+  process.env.EMAIL_MODE = "send";
+  process.env.INTRO_ALLOWED_EMAILS = "real@alumnipassport.app,other@example.com";
+  try {
+    const syn = { personal_email: "fake@passport.test", is_synthetic: true };
+    const real = { personal_email: "real@alumnipassport.app", is_synthetic: false };
+    const real2 = { personal_email: "other@example.com", is_synthetic: false };
+    const unlisted = { personal_email: "stranger@example.com", is_synthetic: false };
+
+    check("synthetic alum is never a deliverable recipient",
+      recipientPolicy(syn) === "synthetic");
+    check("allowlisted real user is deliverable", recipientPolicy(real) === "deliverable");
+    check("unlisted real user is blocked", recipientPolicy(unlisted) === "blocked");
+    check("synthetic↔synthetic intro → simulate",
+      introSendDecision(syn, { personal_email: "two@passport.test", is_synthetic: true }) === "simulate");
+    check("mixed real/synthetic intro → demo",
+      introSendDecision(real, syn) === "demo" && introSendDecision(syn, real2) === "demo");
+    check("two approved real users → joint",
+      introSendDecision(real, real2) === "joint");
+    check("real + unlisted → simulate (never partial joint)",
+      introSendDecision(real, unlisted) === "simulate");
+    check("deliverableTo filters to approved reals only",
+      deliverableTo([syn, real, unlisted]).join() === "real@alumnipassport.app");
+  } finally {
+    process.env.EMAIL_MODE = prevMode;
+    process.env.INTRO_ALLOWED_EMAILS = prevAllowed;
+  }
 
   // ---------- notifications surface ----------
   r = { status: (await get("/notifications")).status, data: {} };

@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { logEngagement } from "@/lib/concierge/store";
 import { notify } from "@/lib/notifications";
 import { notifyIntroBoth } from "./intros";
+import { deliverableTo } from "./policy";
 import type { IntroductionStatus, Match, Profile } from "@/lib/types";
 
 const MODEL = process.env.CONCIERGE_MODEL ?? "gpt-4o-mini";
@@ -61,7 +62,7 @@ export async function processInboundEmail(args: {
 
   const { data: people } = await supabase
     .from("profiles")
-    .select("id,full_name,grad_year,current_city,personal_email")
+    .select("id,full_name,grad_year,current_city,personal_email,is_synthetic")
     .in("id", [match.initiator_id, match.counterpart_id]);
   const a = people?.find((p) => p.id === match.initiator_id) as Profile | undefined;
   const b = people?.find((p) => p.id === match.counterpart_id) as Profile | undefined;
@@ -184,8 +185,8 @@ async function conciergeReply(args: {
   supabase: ReturnType<typeof createAdminClient>;
   intro: { id: string; reply_token: string };
   match: Match;
-  sender: Pick<Profile, "id" | "full_name" | "personal_email">;
-  other: Pick<Profile, "id" | "full_name" | "personal_email">;
+  sender: Pick<Profile, "id" | "full_name" | "personal_email" | "is_synthetic">;
+  other: Pick<Profile, "id" | "full_name" | "personal_email" | "is_synthetic">;
   inboundId: number;
   inboundBody: string;
 }): Promise<InboundResult> {
@@ -211,16 +212,18 @@ async function conciergeReply(args: {
       "Happy to help — reply with a couple of times that work for both of you and I'll suggest a spot.";
   }
 
-  // Real send only in send mode; otherwise store a simulated outbound row so
-  // the dedupe guarantee is identical either way.
+  // Real send only to policy-allowed recipients (synthetic alums never get
+  // mail); otherwise store a simulated outbound row so the dedupe guarantee
+  // is identical either way.
   let providerId = `sim-inbound-${inboundId}`;
-  if (EMAIL_MODE === "send" && process.env.RESEND_API_KEY) {
+  const to = deliverableTo([sender, other]);
+  if (EMAIL_MODE === "send" && process.env.RESEND_API_KEY && to.length > 0) {
     try {
       const resend = new Resend(process.env.RESEND_API_KEY);
       const { data } = await resend.emails.send(
         {
           from: FROM,
-          to: [sender.personal_email!, other.personal_email!].filter(Boolean),
+          to,
           replyTo: `intro+${intro.reply_token}@${INBOUND_DOMAIN}`,
           subject: "Re: your Passport introduction",
           text: reply,

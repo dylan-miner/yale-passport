@@ -48,19 +48,22 @@ introductions are sent by the concierge via Resend.
 
 ## Email introductions (M7)
 
-- `EMAIL_MODE=log` (dev default): intros are composed, stored, and logged
-  but not sent — `intro_email_simulated` events, never `intro_email_sent`.
-- `EMAIL_MODE=send`: real sends via Resend. Recipients ending in `.test`
-  (all seeded synthetic alums) are always simulated instead; setting
-  `INTRO_ALLOWED_EMAILS` restricts real sends to a comma-separated
-  allowlist.
+- Domains: production site is `alumnipassport.app` (sender
+  `concierge@mail.alumnipassport.app`, verified in Resend). The Vercel URL
+  `yale-passport.vercel.app` stays live — the Resend webhook points there.
+  Auth callbacks use the request origin, so both domains work.
+- `EMAIL_MODE=log` (local/dev/tests): intros are composed, stored, and
+  logged but not sent — `intro_email_simulated` events only.
+- `EMAIL_MODE=send` (prod): real sends via Resend with a hard policy matrix
+  (`src/lib/email/policy.ts`): synthetic alums (`is_synthetic`) are NEVER
+  emailed; synthetic↔synthetic intros simulate; mixed intros send a
+  `[DEMO]`-labeled email to the allowlisted real side only; genuine joint
+  sends require BOTH participants on `INTRO_ALLOWED_EMAILS`.
+- `INTRO_ALLOWED_EMAILS`: comma-separated server-side allowlist of approved
+  real recipients — set it before enabling send mode.
 - Email sends require BOTH sides' per-match email consent (granted at
   request/accept time) AND the `email_intros` global consent. The
   `get_match_contact` RPC hides `personal_email` unless both hold.
 - Inbound: `POST /api/webhooks/resend`, svix-signed (`RESEND_WEBHOOK_SECRET`),
   routed by `intro+<reply_token>@INTRO_INBOUND_DOMAIN`. Sender must be a
   match participant; `intro_messages` is never client-readable.
-- Real delivery needs manual Resend setup: API key, verified sending domain
-  (SPF/DKIM/DMARC), inbound MX + webhook pointing at the deployed app.
-  Dev works with `onboarding@resend.dev` sender (account-owner inbox only)
-  and the Resend-managed `*.resend.app` receiving domain — zero DNS.
