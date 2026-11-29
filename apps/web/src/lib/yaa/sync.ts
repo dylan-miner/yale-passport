@@ -276,6 +276,25 @@ export async function syncYaaEvents(): Promise<{
     await sleep(PAGE_DELAY_MS);
   }
 
+  // Events missing a teaser image get one fetch of the detail page for
+  // og:image — only the imageless few, so this stays light.
+  for (const e of events) {
+    if (e.image_url) continue;
+    try {
+      const res = await fetch(e.url, {
+        headers: { "User-Agent": UA, Accept: "text/html" },
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const og = html.match(/<meta property="og:image" content="([^"]+)"/);
+        if (og) e.image_url = decodeEntities(og[1]);
+      }
+    } catch {
+      // Keep the event; it just renders the photo fallback.
+    }
+    await sleep(PAGE_DELAY_MS);
+  }
+
   const supabase = serviceClient();
 
   // Dedupe within the run (same event can repeat across pager boundaries).

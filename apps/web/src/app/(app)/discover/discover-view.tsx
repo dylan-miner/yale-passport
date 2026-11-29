@@ -10,7 +10,7 @@ import type {
   Event,
   MatchStatus,
 } from "@/lib/types";
-import { cityPhoto } from "@/lib/city-photos";
+import { cityPhoto, eventPhoto } from "@/lib/city-photos";
 import { Avatar, Empty, Notice } from "@/components/ui";
 
 export type AlumCard = DirectoryProfile & { avatar_url: string | null };
@@ -42,9 +42,9 @@ const RESOURCE_LABEL: Record<CityResource["type"], string> = {
 
 function EventCard({ e }: { e: Event }) {
   const d = fmtDate(e.starts_at);
-  // Real feeds carry thumbnails; synthetic/fallback uses the curated
-  // city photo so every card has some visual.
-  const img = e.image_url ?? cityPhoto(e.city);
+  // Real feeds carry thumbnails; imageless events rotate through the
+  // curated photo pool by id so no two cards repeat.
+  const img = eventPhoto(e);
   const inner = (
     <>
       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl sm:w-20">

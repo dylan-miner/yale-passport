@@ -26,3 +26,15 @@ export function cityPhoto(city: string | null | undefined): string {
   const slug = CITY_PHOTOS[key];
   return `/photos/${slug ?? "yale-campus"}.jpg`;
 }
+
+// Events without a feed image rotate deterministically through the curated
+// photo set (hashed on id) — each card gets a different photo instead of
+// repeating the same skyline.
+const PHOTO_POOL = [...new Set(Object.values(CITY_PHOTOS))];
+
+export function eventPhoto(e: { id: string; image_url: string | null }): string {
+  if (e.image_url) return e.image_url;
+  let h = 0;
+  for (const ch of e.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `/photos/${PHOTO_POOL[h % PHOTO_POOL.length]}.jpg`;
+}
