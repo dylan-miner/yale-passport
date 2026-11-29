@@ -42,15 +42,25 @@ const RESOURCE_LABEL: Record<CityResource["type"], string> = {
 
 function EventCard({ e }: { e: Event }) {
   const d = fmtDate(e.starts_at);
+  // Real feeds carry thumbnails; synthetic/fallback uses the curated
+  // city photo so every card has some visual.
+  const img = e.image_url ?? cityPhoto(e.city);
   const inner = (
     <>
-      <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl bg-yale/10 py-2">
-        <span className="text-[10px] font-semibold uppercase text-yale">
-          {d.day}
-        </span>
-        <span className="font-display text-base font-semibold text-yale">
-          {d.date}
-        </span>
+      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl sm:w-20">
+        <Image
+          src={img}
+          alt=""
+          fill
+          className="object-cover"
+          sizes="80px"
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-yale-night/55 text-white">
+          <span className="text-[10px] font-semibold uppercase">{d.day}</span>
+          <span className="font-display text-sm font-semibold leading-tight">
+            {d.date}
+          </span>
+        </div>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">

@@ -42,6 +42,7 @@ export type YaaEvent = {
   city: string;
   is_online: boolean;
   description: string | null;
+  image_url: string | null;
 };
 
 // ---------- parsing ----------
@@ -217,6 +218,14 @@ function parsePage(html: string): YaaEvent[] {
     const description = rawDesc
       ? rawDesc.replace(/\s+/g, " ").slice(0, 1200)
       : null;
+    // Teaser <img> is a Drupal image derivative (320x180); src is root-relative
+    // and entity-encoded (&amp; in the itok query).
+    const img = row.match(/<img[^>]+src="([^"]+)"/);
+    const image_url = img?.[1]
+      ? decodeEntities(img[1]).startsWith("/")
+        ? `${BASE}${decodeEntities(img[1])}`
+        : decodeEntities(img[1])
+      : null;
 
     out.push({
       title,
@@ -228,6 +237,7 @@ function parsePage(html: string): YaaEvent[] {
       city,
       is_online: isOnline,
       description,
+      image_url,
     });
   }
   return out;
@@ -286,6 +296,7 @@ export async function syncYaaEvents(): Promise<{
     source: "yaa",
     source_ref: e.url,
     is_online: e.is_online,
+    image_url: e.image_url,
     synced_at: new Date().toISOString(),
   }));
 
@@ -342,6 +353,7 @@ type SquarespaceItem = {
   endDate?: number;
   fullUrl?: string;
   excerpt?: string;
+  assetUrl?: string;
   location?: {
     addressTitle?: string;
     addressLine1?: string;
@@ -393,6 +405,7 @@ export async function syncClubEvents(): Promise<
           source: club.source,
           source_ref: url,
           is_online: false,
+          image_url: i.assetUrl ?? null,
           synced_at: new Date().toISOString(),
         };
       });

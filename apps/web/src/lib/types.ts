@@ -168,6 +168,7 @@ export interface Event {
   tz: string | null;
   is_online: boolean;
   categories: string[];
+  image_url: string | null;
   synced_at: string | null;
   created_at: string;
 }
