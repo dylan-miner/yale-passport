@@ -19,7 +19,7 @@ type Prompt =
   | { mode: "returned"; homeCity: string; tripCity: string; source: "browser" | "ip" }
   | { mode: "thanks"; text: string };
 
-const DISMISS_KEY = "passport.locPrompt.dismissed";
+const DISMISS_KEY = "passport.locPrompt.dismissed.v2";
 
 function dismissedRecently(city: string): boolean {
   try {
