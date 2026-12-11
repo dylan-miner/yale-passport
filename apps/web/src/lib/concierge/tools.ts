@@ -9,8 +9,8 @@ import type {
   CityResource,
   Profile,
 } from "@/lib/types";
-import { logEngagement } from "./store";
-import { requestIntro } from "@/lib/matching";
+import { getOrCreateConciergeConversation, logEngagement } from "./store";
+import { draftIntro, requestIntro } from "@/lib/matching";
 import { canonicalCity } from "@/lib/location/metros";
 import { confirmLocation } from "@/lib/location/lifecycle";
 
@@ -68,6 +68,27 @@ const updatable = z.object({
 // every query below goes through consent filters or is scoped to `profile.id`.
 export function buildConciergeTools(profile: Profile, channel: Channel) {
   const supabase = createAdminClient();
+
+  // The most recent intro draft the user was shown for this alumni (stored in
+  // concierge message meta by the engine), from the last 24 hours.
+  async function latestDraft(alumniId: string): Promise<string | null> {
+    const conversation = await getOrCreateConciergeConversation(profile.id);
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabase
+      .from("messages")
+      .select("meta")
+      .eq("conversation_id", conversation.id)
+      .eq("sender_type", "concierge")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    for (const m of data ?? []) {
+      const d = (m.meta as { drafts?: Record<string, unknown> } | null)
+        ?.drafts?.[alumniId];
+      if (typeof d === "string" && d.trim()) return d;
+    }
+    return null;
+  }
 
   return {
     get_my_profile: tool({
@@ -306,13 +327,69 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
       },
     }),
 
+    draft_intro: tool({
+      description:
+        "Draft the short note an alumni from search_alumni results will read when deciding whether to accept an introduction to the user. Always call this before propose_match. The draft appears to the user as an editable card. Call it again to revise when the user asks for changes.",
+      inputSchema: z.object({
+        alumni_id: z.string().describe("alumni_id from a search_alumni result"),
+        instructions: z
+          .string()
+          .optional()
+          .describe(
+            "The user's requested changes or extra facts about themselves, in their words (e.g. 'mention I study computer science')",
+          ),
+        exact_text: z
+          .string()
+          .optional()
+          .describe(
+            "Only when the user wrote the whole note themselves: their exact wording",
+          ),
+      }),
+      execute: async ({ alumni_id, instructions, exact_text }) => {
+        const previous = instructions
+          ? ((await latestDraft(alumni_id)) ?? undefined)
+          : undefined;
+        const result = await draftIntro({
+          initiator: profile,
+          alumniId: alumni_id,
+          instructions,
+          previous,
+          exactText: exact_text,
+        });
+        if (!result.ok) return result;
+        await logEngagement("concierge_tool", profile.id, {
+          tool: "draft_intro",
+          counterpart: alumni_id,
+          revised: Boolean(instructions || exact_text),
+        });
+        return {
+          ok: true,
+          alumni: [summarize(result.counterpart)],
+          counterpart_first_name: result.counterpart.full_name.split(" ")[0],
+          draft: result.pitch,
+          next_step:
+            "The user sees this draft in an editable card under your reply — do not quote or repeat any of it. Tell them briefly this is what the person will see, and that they can edit it there and press Send, or tell you what to change. Do not call propose_match until they approve it in a later message.",
+        };
+      },
+    }),
+
     propose_match: tool({
       description:
-        "Propose an introduction to an alumni from search_alumni results (pass their alumni_id). Creates a double opt-in request: the introduction only proceeds if the counterpart also accepts. Only call when the user explicitly asked for an introduction to that person.",
+        "Send the introduction request using the latest draft_intro draft for that alumni. Only call after the user saw that draft in an earlier message and explicitly approved it (e.g. 'looks good, send it'). Creates a double opt-in request: the introduction only proceeds if the counterpart also accepts.",
       inputSchema: z.object({
         alumni_id: z.string().describe("alumni_id from a search_alumni result"),
       }),
       execute: async ({ alumni_id }) => {
+        // Server-side lookup, so what gets sent is exactly the text the user
+        // reviewed — never a paraphrase from the model.
+        const note = await latestDraft(alumni_id);
+        if (!note) {
+          return {
+            ok: false,
+            message:
+              "No draft for this person yet — call draft_intro and let the user review it first.",
+          };
+        }
         const result = await requestIntro({
           initiator: profile,
           alumniId: alumni_id,
@@ -320,6 +397,7 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           // Asking the concierge for an intro is itself the explicit request —
           // the counterpart still opts in explicitly at accept time.
           emailConsent: true,
+          note,
         });
         if (!result.ok) return result;
         return {

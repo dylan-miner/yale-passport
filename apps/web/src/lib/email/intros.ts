@@ -19,15 +19,15 @@ const firstName = (p: Pick<Profile, "full_name">) => p.full_name.split(" ")[0];
 
 // ---------- compose (verified data only, like the location composer) ----------
 
-function templateIntro(a: Profile, b: Profile, match: Match) {
+function templateIntro(a: Profile, b: Profile) {
   return {
     subject: `Introduction: ${a.full_name} ↔ ${b.full_name}`,
     body: [
       `Hi ${firstName(a)} and ${firstName(b)},`,
       ``,
-      `I'm the Passport concierge — you both asked me to connect you${
-        match.match_reason ? ` (${match.match_reason})` : ""
-      }.`,
+      // match_reason is now the requester's pitch to the counterpart — a
+      // paragraph, so it no longer fits inline here.
+      `I'm the Passport concierge — you both asked me to connect you.`,
       ``,
       `${a.full_name} (Yale '${String(a.grad_year).slice(-2)}) — ${
         [a.role_title, a.company].filter(Boolean).join(" at ") || a.industry || "alum"
@@ -48,7 +48,7 @@ async function composeIntro(
   b: Profile,
   match: Match,
 ): Promise<{ subject: string; body: string }> {
-  const fallback = templateIntro(a, b, match);
+  const fallback = templateIntro(a, b);
   try {
     const { text } = await generateText({
       model: openai(MODEL),
@@ -64,7 +64,8 @@ async function composeIntro(
           a: { name: a.full_name, year: a.grad_year, pronouns: a.pronouns, role: a.role_title, company: a.company, industry: a.industry, city: a.current_city, interests: a.interests, goals: a.networking_goals },
           b: { name: b.full_name, year: b.grad_year, pronouns: b.pronouns, role: b.role_title, company: b.company, industry: b.industry, city: b.current_city, interests: b.interests, goals: b.networking_goals },
           shared: match.shared_interests,
-          reason: match.match_reason,
+          // How the concierge pitched the requester to the other person.
+          request_note: match.match_reason,
         })}\n` +
         `Format: first line "Subject: <subject>", blank line, then the body.`,
     });

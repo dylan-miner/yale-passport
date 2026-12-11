@@ -113,6 +113,9 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
   const [reportBusy, setReportBusy] = useState(false);
   const [pendingIntro, setPendingIntro] = useState<string | null>(null);
   const [emailConsent, setEmailConsent] = useState(false);
+  // The note the counterpart will see, drafted for review before sending.
+  const [introDraft, setIntroDraft] = useState<{ id: string; text: string } | null>(null);
+  const [drafting, setDrafting] = useState(false);
 
   const cities = useMemo(() => {
     // The selector only lists places alumni actually are — real event feeds
@@ -192,7 +195,45 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
     }
   }
 
-  async function requestIntro(alumniId: string, name: string) {
+  async function draftIntro(alumniId: string) {
+    setDrafting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/matches/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ alumni_id: alumniId }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        pitch?: string;
+        message?: string;
+      };
+      if (!res.ok || !body.pitch) {
+        setError(body.message ?? "Couldn't draft the intro.");
+        setPendingIntro(null);
+      } else {
+        setIntroDraft({ id: alumniId, text: body.pitch });
+      }
+    } catch {
+      setError("Couldn't reach the server — try again.");
+      setPendingIntro(null);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  function openIntro(alumniId: string) {
+    if (pendingIntro === alumniId) {
+      setPendingIntro(null);
+      return;
+    }
+    setPendingIntro(alumniId);
+    setEmailConsent(false);
+    setIntroDraft(null);
+    void draftIntro(alumniId);
+  }
+
+  async function requestIntro(alumniId: string, name: string, note: string) {
     setBusy(alumniId);
     setError(null);
     setNotice(null);
@@ -200,7 +241,11 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
       const res = await fetch("/api/matches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alumni_id: alumniId, email_consent: emailConsent }),
+        body: JSON.stringify({
+          alumni_id: alumniId,
+          email_consent: emailConsent,
+          note,
+        }),
       });
       const body = (await res.json()) as { message?: string };
       if (!res.ok) {
@@ -224,13 +269,15 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
 
   // Portrait-topped card per the prototype's .passport-person pattern —
   // photo, name/role, ✧ reason, navy pill CTA. Real intro flow preserved.
-  function PersonCard({ a }: { a: AlumCard }) {
+  // A render helper, not a component: a component declared inside this one
+  // would remount every render and drop focus from the draft textarea.
+  function renderPersonCard(a: AlumCard) {
     const reason = reasonFor(a, data.me);
     const status = matchStatus[a.id];
     const work =
       [a.role_title, a.company].filter(Boolean).join(" at ") || a.industry;
     return (
-      <article className="passport-card passport-person">
+      <article key={a.id} className="passport-card passport-person">
         <div
           className="passport-portrait"
           style={a.avatar_url ? bg(a.avatar_url) : undefined}
@@ -266,10 +313,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
         ) : (
           <button
             className="passport-button"
-            onClick={() => {
-              setPendingIntro(pendingIntro === a.id ? null : a.id);
-              setEmailConsent(false);
-            }}
+            onClick={() => openIntro(a.id)}
             disabled={busy !== null}
           >
             Request introduction
@@ -277,7 +321,27 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
         )}
         {pendingIntro === a.id && (
           <div className="mx-3 mb-3 rounded-xl border border-yale/20 bg-[#faf6ef] p-3">
-            <label className="flex items-start gap-2 text-xs leading-snug text-ink">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">
+              What {firstName(a.full_name)} will see
+            </p>
+            {introDraft?.id === a.id ? (
+              <textarea
+                value={introDraft.text}
+                onChange={(e) =>
+                  setIntroDraft({ id: a.id, text: e.target.value })
+                }
+                maxLength={600}
+                rows={6}
+                disabled={busy !== null || drafting}
+                aria-label={`Introduction note ${firstName(a.full_name)} will see`}
+                className="mt-1.5 w-full resize-y rounded-lg border border-[#153b5f]/15 bg-white px-2.5 py-2 text-xs leading-5 text-ink focus:outline-none focus:ring-2 focus:ring-yale/30 disabled:opacity-60"
+              />
+            ) : (
+              <p className="mt-1.5 text-xs text-ink-soft">
+                Drafting your intro…
+              </p>
+            )}
+            <label className="mt-2.5 flex items-start gap-2 text-xs leading-snug text-ink">
               <input
                 type="checkbox"
                 checked={emailConsent}
@@ -291,13 +355,29 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
                 coordinate.
               </span>
             </label>
-            <div className="mt-2.5 flex gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               <Button
                 size="sm"
-                onClick={() => void requestIntro(a.id, a.full_name)}
-                disabled={busy !== null}
+                onClick={() =>
+                  introDraft?.id === a.id &&
+                  void requestIntro(a.id, a.full_name, introDraft.text.trim())
+                }
+                disabled={
+                  busy !== null ||
+                  drafting ||
+                  introDraft?.id !== a.id ||
+                  !introDraft.text.trim()
+                }
               >
                 {busy === a.id ? "…" : "Send request"}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void draftIntro(a.id)}
+                disabled={busy !== null || drafting}
+              >
+                {drafting && introDraft?.id === a.id ? "Rewriting…" : "Rewrite"}
               </Button>
               <Button
                 size="sm"
@@ -560,7 +640,7 @@ export function DiscoverView({ data }: { data: DiscoverData }) {
                       ? alumniInCity.slice(0, 3)
                       : alumniInCity
                     ).map((a) => (
-                      <PersonCard key={a.id} a={a} />
+                      renderPersonCard(a)
                     ))}
                   </div>
                   {curated && alumniInCity.length > 3 && (

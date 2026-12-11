@@ -203,9 +203,12 @@ export function ConnectView({
                     }
                   />
                   {m.match_reason && (
-                    <blockquote className="mt-8 border-l-2 border-[#c89b35] pl-6 font-display text-2xl italic leading-10">
-                      &ldquo;{m.match_reason}&rdquo;
-                    </blockquote>
+                    <div className="mt-8 border-l-2 border-[#c89b35] pl-6">
+                      <p className="eyebrow">From your concierge</p>
+                      <p className="mt-3 font-display text-xl leading-8 text-ink lg:text-2xl lg:leading-10">
+                        {m.match_reason}
+                      </p>
+                    </div>
                   )}
                   <label className="mt-6 flex items-start gap-2 text-xs leading-snug text-ink">
                     <input
@@ -476,6 +479,9 @@ export function ConnectView({
                     </div>
                     {m.match_reason && (
                       <p className="mt-3 text-xs leading-snug text-ink-soft">
+                        <span className="font-semibold text-ink">
+                          What they see:
+                        </span>{" "}
                         {m.match_reason}
                       </p>
                     )}

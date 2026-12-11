@@ -10,6 +10,7 @@ import {
 } from "@/lib/concierge/store";
 import { notify } from "@/lib/notifications";
 import { maybeSendIntro } from "@/lib/email/intros";
+import { cleanPitch, generatePitch } from "./pitch";
 
 const MODEL = process.env.CONCIERGE_MODEL ?? "gpt-4o-mini";
 
@@ -77,15 +78,14 @@ export type IntroResult =
       reason?: "already_pending" | "already_matched";
     };
 
-// Shared by the concierge tool and POST /api/matches. All authorization and
-// consent checks live here — callers only supply the authenticated initiator.
-export async function requestIntro(args: {
-  initiator: Profile;
-  alumniId: string;
-  channel: Channel;
-  emailConsent?: boolean;
-}): Promise<IntroResult> {
-  const { initiator, alumniId, channel } = args;
+type IntroFailure = Extract<IntroResult, { ok: false }>;
+
+// Every check a request must pass before it is drafted or sent: not self,
+// counterpart exists and accepts introductions, no live request between them.
+async function checkIntroEligibility(
+  initiator: Profile,
+  alumniId: string,
+): Promise<{ ok: true; counterpart: Profile } | IntroFailure> {
   const supabase = createAdminClient();
 
   if (alumniId === initiator.id) {
@@ -134,20 +134,61 @@ export async function requestIntro(args: {
     };
   }
 
+  return { ok: true, counterpart: cp };
+}
+
+// Draft the note the counterpart will read, for the requester to review and
+// edit before anything is sent. `instructions`/`previous` drive revisions.
+export async function draftIntro(args: {
+  initiator: Profile;
+  alumniId: string;
+  instructions?: string;
+  previous?: string;
+  // The requester's own wording, used as-is instead of generating.
+  exactText?: string;
+}): Promise<
+  { ok: true; pitch: string; counterpart: Profile } | IntroFailure
+> {
+  const check = await checkIntroEligibility(args.initiator, args.alumniId);
+  if (!check.ok) return check;
+  const exact = args.exactText ? cleanPitch(args.exactText) : "";
+  if (exact) return { ok: true, pitch: exact, counterpart: check.counterpart };
+  const pitch = await generatePitch({
+    initiator: args.initiator,
+    counterpart: check.counterpart,
+    instructions: args.instructions,
+    previous: args.previous,
+  });
+  return { ok: true, pitch, counterpart: check.counterpart };
+}
+
+// Shared by the concierge tool and POST /api/matches. All authorization and
+// consent checks live here — callers only supply the authenticated initiator.
+// `note` is the pitch the requester approved; without one we generate it.
+export async function requestIntro(args: {
+  initiator: Profile;
+  alumniId: string;
+  channel: Channel;
+  emailConsent?: boolean;
+  note?: string;
+}): Promise<IntroResult> {
+  const { initiator, alumniId, channel } = args;
+  const supabase = createAdminClient();
+
+  const check = await checkIntroEligibility(initiator, alumniId);
+  if (!check.ok) return check;
+  const cp = check.counterpart;
+  const cpFirst = firstName(cp);
+
   const shared = [...initiator.interests, ...initiator.networking_goals]
     .map(norm)
     .filter((t) =>
       [...cp.interests, ...cp.networking_goals].map(norm).includes(t),
     )
     .filter((t, i, a) => a.indexOf(t) === i);
-  const reason = [
-    initiator.current_city && cp.current_city
-      ? `Both in ${initiator.current_city}`
-      : null,
-    shared.length ? `shared interests: ${shared.slice(0, 3).join(", ")}` : null,
-  ]
-    .filter(Boolean)
-    .join("; ");
+  const approved = args.note ? cleanPitch(args.note) : "";
+  const reason =
+    approved || (await generatePitch({ initiator, counterpart: cp }));
 
   const { data: match, error: insertError } = await supabase
     .from("matches")
@@ -159,7 +200,7 @@ export async function requestIntro(args: {
       initiator_response: "accepted",
       counterpart_response: "pending",
       initiator_email_consent: args.emailConsent ? "granted" : "pending",
-      match_reason: reason || null,
+      match_reason: reason,
       shared_interests: shared,
     })
     .select("*")
@@ -173,13 +214,13 @@ export async function requestIntro(args: {
   await notify(alumniId, {
     type: "intro_request",
     title: `${initiator.full_name} asked for an introduction`,
-    body: reason || "See the request on your Connect tab.",
+    body: reason,
     link: "/connect",
     matchId: match.id,
   });
   await notifyConcierge(
     alumniId,
-    `Heads up — ${initiator.full_name} (Yale '${String(initiator.grad_year).slice(-2)}) asked me to introduce you two${reason ? ` — ${reason}` : ""}. Want me to connect you? Reply yes to accept or no to pass.`,
+    `Heads up — ${initiator.full_name} (Yale '${String(initiator.grad_year).slice(-2)}) asked me to introduce you two. ${reason} Want me to connect you? Reply yes to accept or no to pass.`,
     channel,
   );
 

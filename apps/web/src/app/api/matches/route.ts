@@ -3,12 +3,16 @@ import { z } from "zod";
 import { getSessionProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getMatchesForProfile, requestIntro } from "@/lib/matching";
+import { PITCH_MAX } from "@/lib/matching/pitch";
 
 const postSchema = z.object({
   alumni_id: z.string().uuid(),
   // Per-match email consent, granted at request time. Only an explicit true
   // counts — the email intro sends only if both sides grant.
   email_consent: z.boolean().optional(),
+  // The note the counterpart reads, as previewed/edited by the requester
+  // (see /api/matches/draft). Generated server-side when omitted.
+  note: z.string().trim().min(1).max(PITCH_MAX).optional(),
 });
 
 export async function GET() {
@@ -61,6 +65,7 @@ export async function POST(request: Request) {
     alumniId: parsed.data.alumni_id,
     channel: "app",
     emailConsent: parsed.data.email_consent === true,
+    note: parsed.data.note,
   });
   return NextResponse.json(result, { status: result.ok ? 200 : 409 });
 }

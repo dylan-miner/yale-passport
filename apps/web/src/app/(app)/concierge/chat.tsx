@@ -38,7 +38,13 @@ export type ChatMessage = {
   body: string;
   at: string;
   // requested: alumni the concierge already sent an intro request to.
-  meta?: { alumni?: AlumRec[]; events?: EventRec[]; requested?: string[] } | null;
+  // drafts: alumni_id → intro note drafted for the user to review/edit.
+  meta?: {
+    alumni?: AlumRec[];
+    events?: EventRec[];
+    requested?: string[];
+    drafts?: Record<string, string>;
+  } | null;
 };
 
 function formatTime(iso: string) {
@@ -170,19 +176,41 @@ function buildRows(messages: ChatMessage[]): Row[] {
 
 // ── Rich recommendation cards (rendered from tool results in message.meta) ──
 
+const NOTE_MAX = 600;
+
+async function fetchDraft(alumniId: string): Promise<string> {
+  const res = await fetch("/api/matches/draft", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ alumni_id: alumniId }),
+  });
+  const b = (await res.json().catch(() => ({}))) as {
+    pitch?: string;
+    message?: string;
+  };
+  if (!res.ok || !b.pitch) throw new Error(b.message ?? "Couldn't draft the intro.");
+  return b.pitch;
+}
+
 function SuggestedMatch({
   a,
   myInterests,
-  onRequest,
+  initialDraft,
+  onSend,
+  onError,
   sent,
-  busy,
 }: {
   a: AlumRec;
   myInterests: string[];
-  onRequest: (a: AlumRec) => void;
+  // Draft the concierge wrote this turn; null shows the request button.
+  initialDraft: string | null;
+  onSend: (a: AlumRec, note: string) => Promise<void>;
+  onError: (message: string) => void;
   sent: boolean;
-  busy: boolean;
 }) {
+  const [draft, setDraft] = useState<string | null>(initialDraft);
+  const [busy, setBusy] = useState<"drafting" | "sending" | null>(null);
+  const first = a.name.split(" ")[0];
   const norm = (v: string) => v.trim().toLowerCase();
   const shared = a.interests.filter((i) =>
     myInterests.some((m) => norm(m) === norm(i)),
@@ -194,8 +222,29 @@ function SuggestedMatch({
       : shared.length === 1
         ? `You both care about ${shared[0]}.`
         : goal
-          ? `${a.name.split(" ")[0]} is here for ${goal}.`
+          ? `${first} is here for ${goal}.`
           : `Yale '${String(a.class_year).slice(-2)} based in ${a.city}.`;
+
+  async function draftNow() {
+    setBusy("drafting");
+    try {
+      setDraft(await fetchDraft(a.alumni_id));
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "Couldn't draft the intro.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function send() {
+    if (!draft?.trim()) return;
+    setBusy("sending");
+    try {
+      await onSend(a, draft.trim());
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <div className="card overflow-hidden">
@@ -210,7 +259,7 @@ function SuggestedMatch({
             <span className="passport-initials">{initials(a.name)}</span>
           )}
         </div>
-        <div className="p-5">
+        <div className="min-w-0 p-5">
           <p className="eyebrow">Suggested match</p>
           <h3 className="mt-2 font-display text-2xl">
             {a.name} &rsquo;{String(a.class_year).slice(-2)}
@@ -221,16 +270,58 @@ function SuggestedMatch({
           <p className="mt-3 text-sm leading-6">{why}</p>
           {sent ? (
             <p className="mt-4 text-sm font-semibold text-[#17613b]">
-              Request sent — waiting on {a.name.split(" ")[0]}
+              Request sent — waiting on {first}
             </p>
-          ) : (
+          ) : draft === null ? (
             <button
-              onClick={() => onRequest(a)}
-              disabled={busy}
+              onClick={() => void draftNow()}
+              disabled={busy !== null}
               className="mt-4 rounded-full bg-[#073b70] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40"
             >
-              {busy ? "Sending…" : "Request a private introduction"}
+              {busy === "drafting"
+                ? "Drafting your intro…"
+                : "Request a private introduction"}
             </button>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-[#c89b35]/40 bg-[#faf6ef] p-4">
+              <p className="eyebrow">What {first} will see</p>
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                maxLength={NOTE_MAX}
+                rows={5}
+                disabled={busy !== null}
+                aria-label={`Introduction note ${first} will see`}
+                className="mt-2 w-full resize-y rounded-xl border border-[#153b5f]/15 bg-white px-3 py-2.5 text-sm leading-6 text-ink focus:outline-none focus:ring-2 focus:ring-[#073b70]/30 disabled:opacity-60"
+              />
+              <p className="mt-1 text-[11px] leading-4 text-ink-soft">
+                Edit it here, or tell the concierge what to change. Nothing is
+                sent until you press Send.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => void send()}
+                  disabled={busy !== null || !draft.trim()}
+                  className="rounded-full bg-[#073b70] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+                >
+                  {busy === "sending" ? "Sending…" : "Send request"}
+                </button>
+                <button
+                  onClick={() => void draftNow()}
+                  disabled={busy !== null}
+                  className="rounded-full border border-[#153b5f]/20 px-4 py-2.5 text-sm font-medium text-ink disabled:opacity-40"
+                >
+                  {busy === "drafting" ? "Rewriting…" : "Rewrite"}
+                </button>
+                <button
+                  onClick={() => setDraft(null)}
+                  disabled={busy !== null}
+                  className="px-2 py-2.5 text-sm text-ink-soft underline-offset-2 hover:underline disabled:opacity-40"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -316,11 +407,22 @@ export function ConciergeChat({
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [introBusy, setIntroBusy] = useState<string | null>(null);
   const [introSent, setIntroSent] = useState<Set<string>>(new Set());
   const endRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => buildRows(messages), [messages]);
+
+  // Only the newest draft for each person is editable; older cards fall back
+  // to the request button. Requests the concierge sent mark every card sent.
+  const { latestDraftMsg, requestedIds } = useMemo(() => {
+    const latest: Record<string, string> = {};
+    const requested = new Set<string>();
+    for (const m of messages) {
+      for (const id of Object.keys(m.meta?.drafts ?? {})) latest[id] = m.id;
+      for (const id of m.meta?.requested ?? []) requested.add(id);
+    }
+    return { latestDraftMsg: latest, requestedIds: requested };
+  }, [messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -374,13 +476,16 @@ export function ConciergeChat({
     }
   }
 
-  async function requestIntro(a: AlumRec) {
-    setIntroBusy(a.alumni_id);
+  async function requestIntro(a: AlumRec, note: string) {
     try {
       const res = await fetch("/api/matches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ alumni_id: a.alumni_id, email_consent: true }),
+        body: JSON.stringify({
+          alumni_id: a.alumni_id,
+          email_consent: true,
+          note,
+        }),
       });
       const b = res.ok
         ? null
@@ -397,8 +502,6 @@ export function ConciergeChat({
       }
     } catch {
       setError("Couldn't reach the server — try again.");
-    } finally {
-      setIntroBusy(null);
     }
   }
 
@@ -519,12 +622,17 @@ export function ConciergeChat({
                           <SuggestedMatch
                             a={a}
                             myInterests={context.interests}
-                            onRequest={(r) => void requestIntro(r)}
+                            initialDraft={
+                              latestDraftMsg[a.alumni_id] === m.id
+                                ? (m.meta?.drafts?.[a.alumni_id] ?? null)
+                                : null
+                            }
+                            onSend={requestIntro}
+                            onError={setError}
                             sent={
                               introSent.has(a.alumni_id) ||
-                              !!m.meta?.requested?.includes(a.alumni_id)
+                              requestedIds.has(a.alumni_id)
                             }
-                            busy={introBusy === a.alumni_id}
                           />
                         </div>
                       ))}

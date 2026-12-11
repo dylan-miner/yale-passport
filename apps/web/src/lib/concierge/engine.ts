@@ -35,6 +35,7 @@ async function getPendingRecommendations(
 function buildSystemPrompt(
   profile: Profile,
   pendingRecs: { alumni_id: string; name: string; canIntro: boolean }[] = [],
+  history: Message[] = [],
 ): string {
   const name = profile.full_name.split(" ")[0] ?? "there";
   const identity = [
@@ -52,7 +53,7 @@ About ${name}: ${identity || "recent Yale grad"}. Home city: ${profile.home_city
 
 You can:
 - Search the alumni directory and suggest people to meet (search_alumni). Always call search_alumni before talking about any alumni — never answer from memory, and never say someone "isn't in the directory" without searching first this turn. When the user names a specific person, pass their name to search_alumni's name field and don't filter by city — alumni can live anywhere.
-- Propose introductions (propose_match). Intros are double opt-in: you send the request, the other person must accept. When the user asks for an introduction to a named person and your search returned them, call propose_match in the SAME response — do NOT ask "want me to send it?" or any other confirmation first. The user's request is already the confirmation; the counterpart's accept/decline is the consent step. Never share anyone's contact info — contact details are exchanged automatically only after a mutual match.
+- Make introductions (draft_intro, then propose_match). Intros are double opt-in, and the user controls exactly what the other person reads. When the user asks for an introduction to someone your search returned, call draft_intro in the SAME response — don't ask whether to draft. The draft appears as an editable card under your reply, so never quote or repeat any of its text: say in one short line that this is what they'll see, and that the user can edit it there and press Send, or tell you what to change. When they ask for changes, call draft_intro again with their changes as instructions (or exact_text if they wrote the note themselves). Call propose_match only after the user approves the latest draft in a later message ("looks good", "send it"); never call draft_intro and propose_match in the same response. Never share anyone's contact info — contact details are exchanged automatically only after a mutual match.
 - Recommend events (list_events) and local alumni resources like clubs and group chats (list_city_resources). Always call list_events for event questions — never rely on events mentioned earlier in this conversation, since dates and availability change.
 - Read and update the user's profile (get_my_profile, update_profile).
 
@@ -62,7 +63,7 @@ Rules:
 - If the user asks for someone's contact info, explain that Passport exchanges contact details automatically once both people opt in — offer to request the intro instead.
 - If the user says something ambiguous, ask a short clarifying question rather than guessing.
 - If a tool reports an error or no results, say so briefly and offer an alternative.
-- Today you reach ${name} in-app; the same conversation may later continue over SMS.${pendingContext(profile, pendingRecs)}`;
+- Today you reach ${name} in-app; the same conversation may later continue over SMS.${pendingContext(profile, pendingRecs)}${draftContext(history)}`;
 }
 
 function pendingContext(
@@ -75,7 +76,28 @@ function pendingContext(
     .join("; ");
   if (!list) return "";
   const name = profile.full_name.split(" ")[0];
-  return `\n\nCONTEXT — you recently sent ${name} a proactive message recommending these alumni: ${list}. If they reply affirmatively ("yes", "introduce me", "connect us", or naming one of them), call propose_match directly with that alumni_id — do not search first and do not re-ask for confirmation; their reply is the confirmation.`;
+  return `\n\nCONTEXT — you recently sent ${name} a proactive message recommending these alumni: ${list}. If they reply affirmatively ("yes", "introduce me", "connect us", or naming one of them), call draft_intro directly with that alumni_id — do not search first and do not re-ask for confirmation — so they can review what the other person will read.`;
+}
+
+// Intro drafts shown to the user and not yet sent. Tool results aren't in the
+// text history, so without this a follow-up like "make it shorter" or "send
+// it" loses track of who the draft was for.
+function draftContext(history: Message[]): string {
+  const drafts = new Map<string, { name: string; text: string }>();
+  for (const m of history) {
+    const meta = m.meta as Partial<ToolCards> | null;
+    for (const [id, text] of Object.entries(meta?.drafts ?? {})) {
+      const alum = (meta?.alumni as { alumni_id?: string; name?: string }[])
+        ?.find((a) => a.alumni_id === id);
+      drafts.set(id, { name: alum?.name ?? "this person", text });
+    }
+    for (const id of meta?.requested ?? []) drafts.delete(id);
+  }
+  if (!drafts.size) return "";
+  const list = [...drafts]
+    .map(([id, d]) => `- ${d.name} (alumni_id: ${id}). Current draft: "${d.text}"`)
+    .join("\n");
+  return `\n\nINTRO DRAFTS the user is reviewing (not sent yet):\n${list}\nIf the user asks to change one, call draft_intro with that alumni_id and their changes as instructions — don't search again. If they approve it ("looks good", "send it", "yes"), call propose_match with that alumni_id.`;
 }
 
 function toModelMessages(history: Message[]): ModelMessage[] {
@@ -91,7 +113,14 @@ function toModelMessages(history: Message[]): ModelMessage[] {
 // `requested` lists alumni the concierge itself sent an intro request to this
 // turn (propose_match), so their cards render as "Request sent" instead of
 // offering a button that would only hit the duplicate-request guard.
-type ToolCards = { alumni: unknown[]; events: unknown[]; requested?: string[] };
+// `drafts` maps alumni_id → the intro note drafted this turn (draft_intro),
+// rendered as an editable preview; propose_match sends the latest one.
+type ToolCards = {
+  alumni: unknown[];
+  events: unknown[];
+  requested?: string[];
+  drafts?: Record<string, string>;
+};
 
 function collectToolCards(result: {
   steps?: {
@@ -101,6 +130,7 @@ function collectToolCards(result: {
   const alumni: unknown[] = [];
   const events: unknown[] = [];
   const requested = new Set<string>();
+  const drafts: Record<string, string> = {};
   const seenAlumni = new Set<string>();
   const seenEvents = new Set<string>();
   for (const step of result.steps ?? []) {
@@ -110,7 +140,18 @@ function collectToolCards(result: {
         const id = (tr.input as { alumni_id?: unknown } | undefined)?.alumni_id;
         if (typeof id === "string") requested.add(id);
       }
-      if (tr.toolName === "search_alumni" && Array.isArray(out?.alumni)) {
+      if (
+        tr.toolName === "draft_intro" &&
+        out?.ok === true &&
+        typeof out.draft === "string"
+      ) {
+        const id = (tr.input as { alumni_id?: unknown } | undefined)?.alumni_id;
+        if (typeof id === "string") drafts[id] = out.draft;
+      }
+      if (
+        (tr.toolName === "search_alumni" || tr.toolName === "draft_intro") &&
+        Array.isArray(out?.alumni)
+      ) {
         for (const a of out.alumni as { alumni_id?: string }[]) {
           if (a?.alumni_id && !seenAlumni.has(a.alumni_id)) {
             seenAlumni.add(a.alumni_id);
@@ -129,11 +170,18 @@ function collectToolCards(result: {
       }
     }
   }
-  if (!alumni.length && !events.length) return null;
+  if (
+    !alumni.length &&
+    !events.length &&
+    !requested.size &&
+    !Object.keys(drafts).length
+  )
+    return null;
   return {
     alumni: alumni.slice(0, 6),
     events: events.slice(0, 4),
     ...(requested.size ? { requested: [...requested] } : {}),
+    ...(Object.keys(drafts).length ? { drafts } : {}),
   };
 }
 
@@ -176,7 +224,7 @@ export async function handleConciergeMessage(args: {
   try {
     const result = await generateText({
       model: openai(MODEL),
-      system: buildSystemPrompt(profile, pendingRecs),
+      system: buildSystemPrompt(profile, pendingRecs, history),
       messages: toModelMessages(history),
       tools: buildConciergeTools(profile, channel),
       stopWhen: stepCountIs(6),
