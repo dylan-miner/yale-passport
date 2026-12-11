@@ -251,10 +251,13 @@ select:focus-visible,
   background-color: #d8c3a6;
 }
 .passport-portrait {
-  height: clamp(105px, 11vw, 156px);
-  /* Headshots anchor to the top so faces aren't clipped by the banner crop. */
+  /* Taller strip: at 156px a wide card cropped a headshot to ~3.5:1, which
+     cut faces in half. */
+  height: clamp(150px, 16vw, 240px);
+  /* Aim ~30% down rather than the very top: headshots usually put the face
+     in the upper-middle, and pure "top" showed mostly hair. */
   background-position-x: center;
-  background-position-y: top;
+  background-position-y: 30%;
 }
 .passport-person-name,
 .passport-reason,
