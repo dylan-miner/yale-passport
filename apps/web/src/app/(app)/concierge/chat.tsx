@@ -282,49 +282,54 @@ function SuggestedMatch({
                 ? "Drafting your intro…"
                 : "Request a private introduction"}
             </button>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-[#c89b35]/40 bg-[#faf6ef] p-4">
-              <p className="eyebrow">What {first} will see</p>
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={NOTE_MAX}
-                rows={5}
-                disabled={busy !== null}
-                aria-label={`Introduction note ${first} will see`}
-                className="mt-2 w-full resize-y rounded-xl border border-[#153b5f]/15 bg-white px-3 py-2.5 text-sm leading-6 text-ink focus:outline-none focus:ring-2 focus:ring-[#073b70]/30 disabled:opacity-60"
-              />
-              <p className="mt-1 text-[11px] leading-4 text-ink-soft">
-                Edit it here, or tell the concierge what to change. Nothing is
-                sent until you press Send.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  onClick={() => void send()}
-                  disabled={busy !== null || !draft.trim()}
-                  className="rounded-full bg-[#073b70] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
-                >
-                  {busy === "sending" ? "Sending…" : "Send request"}
-                </button>
-                <button
-                  onClick={() => void draftNow()}
-                  disabled={busy !== null}
-                  className="rounded-full border border-[#153b5f]/20 px-4 py-2.5 text-sm font-medium text-ink disabled:opacity-40"
-                >
-                  {busy === "drafting" ? "Rewriting…" : "Rewrite"}
-                </button>
-                <button
-                  onClick={() => setDraft(null)}
-                  disabled={busy !== null}
-                  className="px-2 py-2.5 text-sm text-ink-soft underline-offset-2 hover:underline disabled:opacity-40"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+          ) : null}
         </div>
       </div>
+      {/* Full-width below the photo row: inside the info column it made the
+          card tall and the portrait (which fills that height) a narrow strip. */}
+      {!sent && draft !== null && (
+        <div className="border-t border-[#153b5f]/10 p-5">
+          <div className="rounded-2xl border border-[#c89b35]/40 bg-[#faf6ef] p-4">
+            <p className="eyebrow">What {first} will see</p>
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={NOTE_MAX}
+              rows={5}
+              disabled={busy !== null}
+              aria-label={`Introduction note ${first} will see`}
+              className="mt-2 w-full resize-y rounded-xl border border-[#153b5f]/15 bg-white px-3 py-2.5 text-sm leading-6 text-ink focus:outline-none focus:ring-2 focus:ring-[#073b70]/30 disabled:opacity-60"
+            />
+            <p className="mt-1 text-[11px] leading-4 text-ink-soft">
+              Edit it here, or tell the concierge what to change. Nothing is
+              sent until you press Send.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                onClick={() => void send()}
+                disabled={busy !== null || !draft.trim()}
+                className="rounded-full bg-[#073b70] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                {busy === "sending" ? "Sending…" : "Send request"}
+              </button>
+              <button
+                onClick={() => void draftNow()}
+                disabled={busy !== null}
+                className="rounded-full border border-[#153b5f]/20 px-4 py-2.5 text-sm font-medium text-ink disabled:opacity-40"
+              >
+                {busy === "drafting" ? "Rewriting…" : "Rewrite"}
+              </button>
+              <button
+                onClick={() => setDraft(null)}
+                disabled={busy !== null}
+                className="px-2 py-2.5 text-sm text-ink-soft underline-offset-2 hover:underline disabled:opacity-40"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
