@@ -88,18 +88,28 @@ function toModelMessages(history: Message[]): ModelMessage[] {
 // Structured recommendations surfaced by this turn's tool calls — persisted
 // in message.meta so the UI can render rich alumni/event cards that survive
 // reloads. Only actual tool output is stored (no fabricated fields).
-type ToolCards = { alumni: unknown[]; events: unknown[] };
+// `requested` lists alumni the concierge itself sent an intro request to this
+// turn (propose_match), so their cards render as "Request sent" instead of
+// offering a button that would only hit the duplicate-request guard.
+type ToolCards = { alumni: unknown[]; events: unknown[]; requested?: string[] };
 
 function collectToolCards(result: {
-  steps?: { toolResults?: { toolName?: string; output?: unknown }[] }[];
+  steps?: {
+    toolResults?: { toolName?: string; input?: unknown; output?: unknown }[];
+  }[];
 }): ToolCards | null {
   const alumni: unknown[] = [];
   const events: unknown[] = [];
+  const requested = new Set<string>();
   const seenAlumni = new Set<string>();
   const seenEvents = new Set<string>();
   for (const step of result.steps ?? []) {
     for (const tr of step.toolResults ?? []) {
       const out = tr.output as Record<string, unknown> | undefined;
+      if (tr.toolName === "propose_match" && out?.ok === true) {
+        const id = (tr.input as { alumni_id?: unknown } | undefined)?.alumni_id;
+        if (typeof id === "string") requested.add(id);
+      }
       if (tr.toolName === "search_alumni" && Array.isArray(out?.alumni)) {
         for (const a of out.alumni as { alumni_id?: string }[]) {
           if (a?.alumni_id && !seenAlumni.has(a.alumni_id)) {
@@ -120,7 +130,11 @@ function collectToolCards(result: {
     }
   }
   if (!alumni.length && !events.length) return null;
-  return { alumni: alumni.slice(0, 6), events: events.slice(0, 4) };
+  return {
+    alumni: alumni.slice(0, 6),
+    events: events.slice(0, 4),
+    ...(requested.size ? { requested: [...requested] } : {}),
+  };
 }
 
 export type EngineResult = {

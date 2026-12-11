@@ -69,7 +69,13 @@ function counterpartCard(p: Profile): CounterpartCard {
 
 export type IntroResult =
   | { ok: true; match: Match; counterpartName: string; message: string }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      // Set when a request between the pair already exists, so the UI can
+      // show "sent"/"connected" state instead of an error.
+      reason?: "already_pending" | "already_matched";
+    };
 
 // Shared by the concierge tool and POST /api/matches. All authorization and
 // consent checks live here — callers only supply the authenticated initiator.
@@ -119,6 +125,8 @@ export async function requestIntro(args: {
   if (existing) {
     return {
       ok: false,
+      reason:
+        existing.status === "mutual" ? "already_matched" : "already_pending",
       message:
         existing.status === "mutual"
           ? "You two already matched — the intro is on your Connect tab."

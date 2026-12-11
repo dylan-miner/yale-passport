@@ -37,7 +37,8 @@ export type ChatMessage = {
   sender: "user" | "concierge";
   body: string;
   at: string;
-  meta?: { alumni?: AlumRec[]; events?: EventRec[] } | null;
+  // requested: alumni the concierge already sent an intro request to.
+  meta?: { alumni?: AlumRec[]; events?: EventRec[]; requested?: string[] } | null;
 };
 
 function formatTime(iso: string) {
@@ -381,11 +382,18 @@ export function ConciergeChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ alumni_id: a.alumni_id, email_consent: true }),
       });
-      if (res.ok) {
+      const b = res.ok
+        ? null
+        : ((await res.json().catch(() => ({}))) as {
+            message?: string;
+            reason?: string;
+          });
+      // A request that already exists (e.g. the concierge sent it) is not an
+      // error for the user: just show the card as sent.
+      if (res.ok || b?.reason === "already_pending" || b?.reason === "already_matched") {
         setIntroSent((s) => new Set(s).add(a.alumni_id));
       } else {
-        const b = (await res.json().catch(() => ({}))) as { message?: string };
-        setError(b.message ?? `Couldn't send the intro request to ${a.name}.`);
+        setError(b?.message ?? `Couldn't send the intro request to ${a.name}.`);
       }
     } catch {
       setError("Couldn't reach the server — try again.");
@@ -512,7 +520,10 @@ export function ConciergeChat({
                             a={a}
                             myInterests={context.interests}
                             onRequest={(r) => void requestIntro(r)}
-                            sent={introSent.has(a.alumni_id)}
+                            sent={
+                              introSent.has(a.alumni_id) ||
+                              !!m.meta?.requested?.includes(a.alumni_id)
+                            }
                             busy={introBusy === a.alumni_id}
                           />
                         </div>
