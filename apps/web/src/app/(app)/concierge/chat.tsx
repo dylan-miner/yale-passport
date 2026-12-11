@@ -431,7 +431,8 @@ export function ConciergeChat({
     // space, and on desktop the blue context panel should reach the bottom.
     <section className="mx-auto -mb-24 grid min-h-[calc(100vh-74px)] max-w-[1440px] grid-cols-1 md:-mb-6 lg:grid-cols-[360px_minmax(0,1fr)]">
       {/* Location context panel — desktop only */}
-      <aside className="hidden border-r border-[#153b5f]/10 bg-[#0a3157] p-9 text-white lg:flex lg:flex-col">
+      {/* Pinned below the 74px header so only the chat column scrolls */}
+      <aside className="hidden border-r border-[#153b5f]/10 bg-[#0a3157] p-9 text-white lg:sticky lg:top-[74px] lg:flex lg:h-[calc(100dvh-74px)] lg:flex-col lg:self-start lg:overflow-y-auto">
         <div
           className="mb-6 h-40 rounded-xl bg-cover bg-center"
           style={bg("/photos/yale.jpg")}
