@@ -14,10 +14,20 @@ import { requestIntro } from "@/lib/matching";
 import { canonicalCity } from "@/lib/location/metros";
 import { confirmLocation } from "@/lib/location/lifecycle";
 
-const fmt = (s: string) => s.trim().toLowerCase();
-
 function norm(v: string | null | undefined) {
   return v ? v.trim().toLowerCase() : "";
+}
+
+// Fuzzy "does any field match this term". Blank fields are dropped first:
+// "" is a substring of every term, so an empty industry used to match any
+// search (e.g. industry "Microsoft" matched a profile with no industry).
+function anyMatch(term: string, fields: Array<string | null | undefined>) {
+  const t = norm(term);
+  if (!t) return true;
+  return fields
+    .map(norm)
+    .filter(Boolean)
+    .some((h) => h.includes(t) || t.includes(h));
 }
 
 function summarize(p: DirectoryProfile) {
@@ -136,14 +146,27 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           .optional()
           .describe("person's name — use when the user names someone specific"),
         city: z.string().optional(),
-        industry: z.string().optional(),
+        company: z
+          .string()
+          .optional()
+          .describe(
+            "employer or organization, e.g. 'Microsoft' — use for 'works/worked at X'",
+          ),
+        role: z
+          .string()
+          .optional()
+          .describe("job title or function, e.g. 'software engineer', 'product'"),
+        industry: z
+          .string()
+          .optional()
+          .describe("sector, e.g. 'tech', 'finance', 'healthcare' — not a company name"),
         interest: z
           .string()
           .optional()
           .describe("topic to match against interests or networking goals"),
         limit: z.number().int().min(1).max(10).default(5),
       }),
-      execute: async ({ name, city, industry, interest, limit }) => {
+      execute: async ({ name, city, company, role, industry, interest, limit }) => {
         const { data, error } = await supabase
           .from("directory_profiles")
           .select("*")
@@ -155,21 +178,26 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           if (name && !norm(p.full_name).includes(norm(name))) return false;
           if (city && canonicalCity(p.current_city) !== canonicalCity(city))
             return false;
-          if (industry) {
-            const t = norm(industry);
-            const hay = [
-              norm(p.industry),
+          if (company && !anyMatch(company, [p.company])) return false;
+          if (role && !anyMatch(role, [p.role_title])) return false;
+          // Industry also checks company/role, so a model that passes an
+          // employer as "industry" still finds the right person.
+          if (
+            industry &&
+            !anyMatch(industry, [
+              p.industry,
+              p.company,
+              p.role_title,
               ...p.interests,
               ...p.networking_goals,
-            ].map(norm);
-            if (!hay.some((h) => h.includes(t) || t.includes(h)))
-              return false;
-          }
-          if (interest) {
-            const t = norm(interest);
-            const hay = [...p.interests, ...p.networking_goals].map(fmt);
-            if (!hay.some((h) => h.includes(t) || t.includes(h))) return false;
-          }
+            ])
+          )
+            return false;
+          if (
+            interest &&
+            !anyMatch(interest, [...p.interests, ...p.networking_goals])
+          )
+            return false;
           return true;
         });
 
@@ -177,6 +205,8 @@ export function buildConciergeTools(profile: Profile, channel: Channel) {
           tool: "search_alumni",
           name,
           city,
+          company,
+          role,
           industry,
           interest,
           results: rows.length,
